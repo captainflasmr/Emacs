@@ -1383,6 +1383,9 @@ mu4e's own header-line content once the update is done."
 
 (use-package transmute
   :load-path "~/.emacs.d/offline-packages/local-packages/transmute"
+  ;; Load eagerly: otherwise the first C-c I has to interpret the whole
+  ;; 3k-line package before the menu appears.  Startup cost is ~0.1s.
+  :demand t
   :bind (:map my-overrides-mode-map
               ("C-c I" . transmute-menu))
   :config
