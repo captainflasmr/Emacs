@@ -124,7 +124,17 @@ TARGET_DIR="${MIRRORS_DIR}/${TARGET}"
 [[ -d "$TARGET_DIR" ]] || { echo "Target dir not found: $TARGET_DIR" >&2; exit 1; }
 
 # Newest mirror tarball in the target dir wins.
-MIRROR_TARBALL="$(ls -t "${TARGET_DIR}"/elpa-mirror-*.tar.gz 2>/dev/null | head -n1)"
+# Select with a glob + -nt rather than `ls -t | head`: under `set -o pipefail`
+# the `ls` can die with SIGPIPE (exit 141) once `head` exits and the directory
+# holds many mirrors, aborting the build before anything is staged.
+MIRROR_TARBALL=""
+for _candidate in "${TARGET_DIR}"/elpa-mirror-*.tar.gz; do
+  [[ -f "$_candidate" ]] || continue
+  if [[ -z "$MIRROR_TARBALL" || "$_candidate" -nt "$MIRROR_TARBALL" ]]; then
+    MIRROR_TARBALL="$_candidate"
+  fi
+done
+unset _candidate
 [[ -n "$MIRROR_TARBALL" && -f "$MIRROR_TARBALL" ]] \
   || { echo "No elpa-mirror-*.tar.gz in $TARGET_DIR" >&2; exit 1; }
 
