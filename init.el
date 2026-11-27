@@ -748,9 +748,19 @@
       "(maildir:/jimbob/INBOX OR maildir:/james/INBOX OR maildir:/captainflasmr/INBOX)"
       "Query matching the INBOX of all three accounts.")
 
+    ;; Label a message `ignored' (in mu4e headers: `l', then +ignored)
+    ;; to hide it from the bookmarks below.  The "Ignored messages"
+    ;; bookmark shows them again so they can be reviewed or unignored.
+    (defconst my/mu4e-ignore-label "ignored"
+      "Label marking messages to hide from the main bookmarks.")
+
+    (defun my/mu4e-hide-ignored (query)
+      "Return QUERY with messages labeled `my/mu4e-ignore-label' excluded."
+      (concat "(" query ") AND NOT label:" my/mu4e-ignore-label))
+
     (setq mu4e-bookmarks
           `((:name "Unified Inbox"
-                   :query ,my/mu4e-inbox-query
+                   :query ,(my/mu4e-hide-ignored my/mu4e-inbox-query)
                    :key ?b)
             (:name "Unified Archive"
                    :query "(maildir:/jimbob/Archive OR maildir:/james/Archive OR maildir:\"/captainflasmr/[Gmail]/All Mail\")"
@@ -765,29 +775,39 @@
                    :query "(maildir:/jimbob/Junk OR maildir:/james/Junk OR maildir:\"/captainflasmr/[Gmail]/Spam\")"
                    :key ?p)
             (:name "Unread messages"
-                   :query "flag:unread AND NOT flag:trashed"
+                   :query ,(my/mu4e-hide-ignored
+                            "flag:unread AND NOT flag:trashed")
                    :key ?u)
             (:name "Today's messages"
-                   :query "date:today..now"
+                   :query ,(my/mu4e-hide-ignored "date:today..now")
                    :key ?d)
+            (:name "Ignored messages"
+                   :query ,(concat "label:" my/mu4e-ignore-label)
+                   :key ?i)
             ;; High-volume, low-signal senders, for bulk cleanup.  In a
             ;; bookmark's results, `O f' sorts by sender.
             (:name "Vinted"
-                   :query ,(concat my/mu4e-inbox-query " AND from:vinted*")
+                   :query ,(my/mu4e-hide-ignored
+                            (concat my/mu4e-inbox-query " AND from:vinted*"))
                    :key ?v)
             (:name "Google Play"
-                   :query ,(concat my/mu4e-inbox-query " AND from:googleplay*")
+                   :query ,(my/mu4e-hide-ignored
+                            (concat my/mu4e-inbox-query " AND from:googleplay*"))
                    :key ?g)
             (:name "PayPal"
-                   :query ,(concat my/mu4e-inbox-query " AND from:paypal*")
+                   :query ,(my/mu4e-hide-ignored
+                            (concat my/mu4e-inbox-query " AND from:paypal*"))
                    :key ?y)
-            (:name "BT"
-                   :query ,(concat my/mu4e-inbox-query " AND from:btcomms*")
+            (:name "Amazon"
+                   :query ,(my/mu4e-hide-ignored
+                            (concat my/mu4e-inbox-query
+                                    " AND (from:amazon* OR subject:amazon*)"))
                    :key ?c)
             (:name "Noisy senders"
-                   :query ,(concat my/mu4e-inbox-query
-                                   " AND (from:vinted* OR from:googleplay*"
-                                   " OR from:paypal* OR from:btcomms*)")
+                   :query ,(my/mu4e-hide-ignored
+                            (concat my/mu4e-inbox-query
+                                    " AND (from:vinted* OR from:googleplay*"
+                                    " OR from:paypal* OR from:amazon*)"))
                    :key ?N)))
 
     (setq shr-use-colors nil
@@ -2002,7 +2022,8 @@ comment headers fold their section, definitions fold to the next one."
 ;; `ef-trio-dark' from `ef-themes'.
 ;;
 ;; (load-theme 'gruvbox-dark-hard t)
-(load-theme 'doom-nord t)
+(load-theme 'doom-miramare t)
+;; (load-theme 'doom-nord t)
 ;; (load-theme 'doom-snazzy t)
 ;; (load-theme 'doom-tokyo-night t)
 ;; (load-theme 'doom-material-dark t)
