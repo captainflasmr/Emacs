@@ -3,7 +3,7 @@
 #
 # Downloads Linux x86_64 binaries for language servers and debug adapters
 # (JDTLS, netcoredbg, csharp-ls, ada_language_server, buf,
-#  kotlin-language-server, typescript) and packages them into a
+#  kotlin-language-server, typescript, Ruff, Pyright) and packages them into a
 # self-contained archive with an offline installer.
 #
 # Usage:
@@ -49,7 +49,7 @@ FAILED=0
 
 # ---------- 1. JDTLS ----------
 echo ""
-echo "[1/8] JDTLS (Eclipse JDT Language Server)"
+echo "[1/10] JDTLS (Eclipse JDT Language Server)"
 mkdir -p "${TOOLS_DIR}/archives"
 download \
   "https://download.eclipse.org/jdtls/snapshots/jdt-language-server-latest.tar.gz" \
@@ -65,7 +65,7 @@ download \
 
 # ---------- 2. netcoredbg ----------
 echo ""
-echo "[2/8] netcoredbg"
+echo "[2/10] netcoredbg"
 download \
   "https://github.com/Samsung/netcoredbg/releases/download/3.2.0-1092/netcoredbg-linux-amd64.tar.gz" \
   "${TOOLS_DIR}/archives/netcoredbg-linux-amd64.tar.gz" \
@@ -73,14 +73,14 @@ download \
 
 # ---------- 3. csharp-ls — no pre-built Linux binary ----------
 echo ""
-echo "[3/8] csharp-ls (requires .NET SDK on target)"
+echo "[3/10] csharp-ls (requires .NET SDK on target)"
 echo "   No pre-built Linux binary available."
 echo "   Install on the target via: dotnet tool install --global csharp-ls"
 echo "   NuGet: https://www.nuget.org/packages/csharp-ls"
 
 # ---------- 4. ada_language_server ----------
 echo ""
-echo "[4/8] Ada Language Server"
+echo "[4/10] Ada Language Server"
 download \
   "https://github.com/AdaCore/ada_language_server/releases/download/2026.3.202607051/als-2026.3.202607051-linux-x64.tar.gz" \
   "${TOOLS_DIR}/archives/als-2026.3.202607051-linux-x64.tar.gz" \
@@ -88,7 +88,7 @@ download \
 
 # ---------- 5. buf ----------
 echo ""
-echo "[5/8] buf"
+echo "[5/10] buf"
 download \
   "https://github.com/bufbuild/buf/releases/download/v1.50.0/buf-Linux-x86_64.tar.gz" \
   "${TOOLS_DIR}/archives/buf-Linux-x86_64.tar.gz" \
@@ -96,7 +96,7 @@ download \
 
 # ---------- 6. kotlin-language-server ----------
 echo ""
-echo "[6/8] Kotlin Language Server"
+echo "[6/10] Kotlin Language Server"
 download \
   "https://github.com/fwcd/kotlin-language-server/releases/download/1.3.13/server.zip" \
   "${TOOLS_DIR}/archives/kotlin-language-server-server.zip" \
@@ -104,7 +104,7 @@ download \
 
 # ---------- 7. npm/typescript ----------
 echo ""
-echo "[7/8] TypeScript + typescript-language-server"
+echo "[7/10] TypeScript + typescript-language-server"
 download \
   "https://registry.npmjs.org/typescript/-/typescript-5.8.3.tgz" \
   "${TOOLS_DIR}/archives/typescript-5.8.3.tgz" \
@@ -116,12 +116,28 @@ download \
 
 # ---------- 8. exiftool ----------
 echo ""
-echo "[8/8] exiftool (Image-ExifTool) — Perl script + lib tree"
+echo "[8/10] exiftool (Image-ExifTool) — Perl script + lib tree"
 # exiftool is a Perl script; SLES/RHEL ship perl in the base pattern so no
 # runtime dependency. See https://exiftool.org/ for the latest version.
 download \
   "https://sourceforge.net/projects/exiftool/files/Image-ExifTool-13.59.tar.gz/download" \
   "${TOOLS_DIR}/archives/Image-ExifTool-13.59.tar.gz" \
+  || FAILED=$((FAILED + 1))
+
+# ---------- 9. Ruff ----------
+echo ""
+echo "[9/10] Ruff (Python formatter/linter)"
+download \
+  "https://github.com/astral-sh/ruff/releases/download/0.17.6/ruff-x86_64-unknown-linux-gnu.tar.gz" \
+  "${TOOLS_DIR}/archives/ruff-x86_64-unknown-linux-gnu.tar.gz" \
+  || FAILED=$((FAILED + 1))
+
+# ---------- 10. Pyright ----------
+echo ""
+echo "[10/10] Pyright (Python language server — platform-independent npm package)"
+download \
+  "https://registry.npmjs.org/pyright/-/pyright-1.1.414.tgz" \
+  "${TOOLS_DIR}/archives/pyright-1.1.414.tgz" \
   || FAILED=$((FAILED + 1))
 
 # ---------- Write the offline installer ----------
@@ -156,7 +172,7 @@ installed() {
 }
 
 # 1. JDTLS
-echo "[1/8] JDTLS..."
+echo "[1/10] JDTLS..."
 if ! installed "jdtls/.installed"; then
   if [[ -f "${ARCHIVES}/jdt-language-server-latest.tar.gz" ]]; then
     mkdir -p "${ROOT}/jdtls"
@@ -176,7 +192,7 @@ if [[ -f "${ARCHIVES}/com.microsoft.java.debug.plugin-0.53.1.jar" ]]; then
 fi
 
 # 2. netcoredbg
-echo "[2/8] netcoredbg..."
+echo "[2/10] netcoredbg..."
 if ! installed "netcoredbg/.installed"; then
   if [[ -f "${ARCHIVES}/netcoredbg-linux-amd64.tar.gz" ]]; then
     mkdir -p "${ROOT}/netcoredbg"
@@ -189,12 +205,12 @@ if ! installed "netcoredbg/.installed"; then
 fi
 
 # 3. csharp-ls — requires .NET SDK on target
-echo "[3/8] csharp-ls..."
+echo "[3/10] csharp-ls..."
 echo "   No pre-built Linux binary bundled. Install on target:"
 echo "   dotnet tool install --global csharp-ls"
 
 # 4. ada_language_server
-echo "[4/8] Ada Language Server..."
+echo "[4/10] Ada Language Server..."
 if ! installed "ada_language_server/.installed"; then
   if [[ -f "${ARCHIVES}/als-2026.3.202607051-linux-x64.tar.gz" ]]; then
     _als_tmp="$(mktemp -d)"
@@ -212,7 +228,7 @@ if ! installed "ada_language_server/.installed"; then
 fi
 
 # 5. buf
-echo "[5/8] buf..."
+echo "[5/10] buf..."
 if ! installed "buf/.installed"; then
   if [[ -f "${ARCHIVES}/buf-Linux-x86_64.tar.gz" ]]; then
     mkdir -p "${ROOT}/buf/bin"
@@ -224,7 +240,7 @@ if ! installed "buf/.installed"; then
 fi
 
 # 6. kotlin-language-server
-echo "[6/8] Kotlin Language Server..."
+echo "[6/10] Kotlin Language Server..."
 if ! installed "kotlin-language-server/.installed"; then
   if [[ -f "${ARCHIVES}/kotlin-language-server-server.zip" ]]; then
     _kls_tmp="$(mktemp -d)"
@@ -245,7 +261,7 @@ if ! installed "kotlin-language-server/.installed"; then
 fi
 
 # 7. npm/typescript
-echo "[7/8] TypeScript..."
+echo "[7/10] TypeScript..."
 if ! installed "npm/.installed"; then
   if [[ -f "${ARCHIVES}/typescript-5.8.3.tgz" ]]; then
     mkdir -p "${ROOT}/npm"
@@ -257,7 +273,7 @@ if ! installed "npm/.installed"; then
 fi
 
 # 8. exiftool
-echo "[8/8] exiftool..."
+echo "[8/10] exiftool..."
 if ! installed "exiftool/.installed"; then
   if [[ -f "${ARCHIVES}/Image-ExifTool-13.59.tar.gz" ]]; then
     mkdir -p "${ROOT}/exiftool"
@@ -268,6 +284,29 @@ if ! installed "exiftool/.installed"; then
   else echo "   Skipped (archive not found)."; fi
 fi
 
+# 9. Ruff
+echo "[9/10] Ruff..."
+if ! installed "ruff/.installed"; then
+  if [[ -f "${ARCHIVES}/ruff-x86_64-unknown-linux-gnu.tar.gz" ]]; then
+    mkdir -p "${ROOT}/ruff"
+    tar -xzf "${ARCHIVES}/ruff-x86_64-unknown-linux-gnu.tar.gz" -C "${ROOT}/ruff" --strip-components=1
+    chmod +x "${ROOT}/ruff/ruff" 2>/dev/null || true
+    touch "${ROOT}/ruff/.installed"
+    echo "   Installed."
+  else echo "   Skipped (archive not found)."; fi
+fi
+
+# 10. Pyright
+echo "[10/10] Pyright..."
+if ! installed "pyright/.installed"; then
+  if [[ -f "${ARCHIVES}/pyright-1.1.414.tgz" ]]; then
+    mkdir -p "${ROOT}/pyright"
+    tar -xzf "${ARCHIVES}/pyright-1.1.414.tgz" -C "${ROOT}/pyright" --strip-components=1
+    touch "${ROOT}/pyright/.installed"
+    echo "   Installed. (Requires node on PATH)"
+  else echo "   Skipped (archive not found)."; fi
+fi
+
 echo ""
 echo "========================================================================"
 echo "Installation complete!"
@@ -275,14 +314,14 @@ echo "Tools installed to: ${ROOT}"
 echo "========================================================================"
 echo ""
 echo "Add to your PATH:"
-echo "  export PATH=\"\${PATH}:${ROOT}/jdtls/bin:${ROOT}/netcoredbg:${ROOT}/csharp-ls:${ROOT}/ada_language_server/bin:${ROOT}/buf/bin:${ROOT}/kotlin-language-server/bin:${ROOT}/exiftool\""
+echo "  export PATH=\"\${PATH}:${ROOT}/jdtls/bin:${ROOT}/netcoredbg:${ROOT}/csharp-ls:${ROOT}/ada_language_server/bin:${ROOT}/buf/bin:${ROOT}/kotlin-language-server/bin:${ROOT}/exiftool:${ROOT}/ruff:${ROOT}/pyright\""
 echo ""
 echo "Runtime requirements:"
 echo "  java   — JDTLS and Kotlin Language Server"
 echo "  python3 — JDTLS bin/jdtls launcher"
 echo "  unzip  — only needed while running this installer (Kotlin LS)"
 echo "  perl   — exiftool"
-echo "  node/npm — only to install the bundled TypeScript tarballs"
+echo "  node     — Pyright and the bundled TypeScript tooling"
 echo ""
 INSTALLEOF
 chmod +x "${STAGING}/install-offline.sh"

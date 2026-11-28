@@ -120,6 +120,7 @@
             ,(concat bin "/svn/bin")
             ,(concat bin "/omnisharp")
             ,(concat bin "/exiftool")
+            ,(concat bin "/ruff")
             ,(concat bin "/jdtls/bin")
             ,(concat bin "/ImageMagick-7.1.2-27-portable-Q16-x64")
             ,(concat bin "/ffmpeg-7.1.1-essentials_build/bin")
@@ -162,6 +163,31 @@
                         (expand-file-name "csharp-ls/tools/*/any/CSharpLanguageServer.dll" bin)))))
   (setq eglot-server-programs
         `((csharp-mode . ("dotnet" ,csls-dll)))))
+
+;; Python: Pyright is the full language server; Ruff is the formatter/linter
+;; and the fallback LSP.  The tree-sitter grammar is optional; without it .py
+;; files stay in python-mode.
+(let* ((bin (expand-file-name "bin" user-emacs-directory))
+       (node (executable-find "node"))
+       (pyright (expand-file-name "pyright/langserver.index.js" bin))
+       (ruff (expand-file-name "ruff/ruff.exe" bin))
+       (lsp (or (and node (file-readable-p pyright)
+                     (list node pyright "--stdio"))
+                (and (file-executable-p ruff)
+                     (list ruff "server"))))
+       (ts-dir (expand-file-name "tree-sitter" bin)))
+  (when (require 'treesit nil t)
+    (when (file-directory-p ts-dir)
+      (add-to-list 'treesit-extra-load-path ts-dir))
+    (when (and (fboundp 'python-ts-mode)
+               (boundp 'major-mode-remap-alist)
+               (treesit-language-available-p 'python))
+      (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode))))
+  (when lsp
+    (add-to-list 'eglot-server-programs
+                 `((python-mode python-ts-mode) . ,lsp))
+    (add-hook 'python-mode-hook #'eglot-ensure)
+    (add-hook 'python-ts-mode-hook #'eglot-ensure)))
 
 (use-package corfu
   :custom

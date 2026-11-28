@@ -19,6 +19,7 @@ offline-packages/
 ├── build-mirror.sh              ← called by create-install.sh; wraps elpa-mirror
 ├── build-toolkit.sh             ← step 2: assemble a deployable toolkit
 ├── fetch-source.sh              ← download GNU Emacs source into sources/
+├── fetch-python-tools.sh        ← download Ruff/Pyright + build Python grammar
 ├── init.el.in                   ← template rendered per Emacs version
 ├── packages/
 │   ├── emacs-27.2.el            ← one package symbol per line + SOURCE_VERSION header
@@ -32,7 +33,10 @@ offline-packages/
 │   ├── emacs-30.2.el            ← covers 30.x series (30.1 / 30.2 identical)
 │   └── coding.el                ← language-agnostic coding companion
 ├── tools/                       ← drop zone for non-Emacs binaries (gitignored)
-│   └── jdtls/…                  ← e.g. language servers, debug adapters
+│   ├── jdtls/…                  ← e.g. language servers, debug adapters
+│   ├── ruff/                    ← Python formatter/linter/fixer
+│   ├── pyright/                 ← Python language server (Node.js)
+│   └── tree-sitter/             ← python-ts-mode grammar
 ├── docs/                        ← drop zone for reference docs (gitignored)
 │   └── setting-up-emacs-for-coding/
 ├── sources/                     ← GNU Emacs source tarballs (gitignored)
@@ -92,6 +96,66 @@ local-packages/
 
 The rendered =init.el= puts =~/.emacs.d/local-packages/= plus every immediate subdirectory onto =load-path= before =package-initialize=, so a =(require 'foo)= or =use-package foo= (without =:ensure=) just works. Nothing is auto-=require=d — you still declare usage from your own init.
 
+* Python tooling (Pyright + Ruff + tree-sitter)
+
+Python uses two complementary tools:
+
+- [[https://github.com/microsoft/pyright][Pyright]] is the eglot language server: completion, definitions, references,
+  rename, document symbols, hover and type diagnostics.  It is the npm package
+  extracted under =tools/pyright/=; the target needs Node.js, not npm.
+- [[https://github.com/astral-sh/ruff][Ruff]] stays the formatter, linter and fast fixer: =ruff format=,
+  =ruff check --fix= and =ruff check --select I --fix= run over the buffer via
+  stdin.  A small Flymake backend also runs =ruff check --output-format=json=
+  so Ruff diagnostics appear alongside Pyright's.  If Pyright is missing,
+  eglot falls back to =ruff server= (diagnostics/formatting/code actions only).
+
+Populate =tools/= on the online machine with:
+
+#+begin_src sh
+./fetch-python-tools.sh              # Linux + Windows Ruff, Pyright, grammar
+./fetch-python-tools.sh --version 0.17.6 --pyright-version 1.1.414 --force
+#+end_src
+
+The script downloads the pinned Ruff release for Linux and Windows, verifies
+its SHA-256 checksums, fetches the pinned Pyright npm tarball, builds
+=libtree-sitter-python.so= from tree-sitter-python v0.25.0 with the local
+=cc=, and validates the grammar with Emacs when one is on =PATH=.  Output:
+
+#+begin_example
+tools/
+├── pyright/              ← platform-independent npm package (needs node)
+│   ├── index.js
+│   ├── langserver.index.js
+│   └── dist/…
+├── ruff/
+│   ├── ruff              ← Linux x86_64
+│   └── ruff.exe          ← Windows x86_64
+└── tree-sitter/
+    └── libtree-sitter-python.so
+#+end_example
+
+=build-toolkit.sh --tools= bundles all three directories; =setup.sh= installs
+them under =~/.emacs.d/bin/=.  =starters/coding.el= then:
+
+- runs Pyright via =node ~/.emacs.d/bin/pyright/langserver.index.js --stdio=;
+- runs Ruff's CLI formatter/fixer and its Flymake backend;
+- adds =bin/tree-sitter= to =treesit-extra-load-path= and switches =.py= files
+  to =python-ts-mode= when the grammar loads.
+
+The live =init.el= has the same block, so system-wide =pyright-langserver= and
+=ruff= on =PATH= also work without the toolkit.
+
+Ruff's own defaults apply (no project =ruff.toml= is shipped): Ruff diagnostics
+come from the Flymake backend, while Pyright supplies type diagnostics.
+=C-c p= opens a transient menu: =f= runs =ruff format=, =F= applies Ruff's safe
+fixes, =o= organizes imports, =c= runs =ruff check --output-format=concise= on
+the current file, and =C= runs it on the whole project.  =a= shows Eglot/Pyright
+code actions, =g=/=G= use Pyright definitions/references, =n= renames through
+Pyright, and =i= lists document symbols.  If Pyright is unavailable, =g=/=G=
+fall back to =dumb-jump= and =n= reports that the server cannot rename.  A
+project that wants a narrower Ruff rule set can add its own =pyproject.toml= /
+=ruff.toml=; both the CLI and Flymake pick it up automatically.
+
 * Starter init snippets
 
 Each =starters/emacs-<VER>.el=, if present, is bundled as =init-starter.el= at the root of the toolkit tarball, and =setup.sh= installs it to =~/.emacs.d/init-starter.el= on the target. It is /not/ auto-loaded — the rendered =init.el= copy-over is left untouched.
@@ -138,7 +202,7 @@ Adding a starter for a new version: drop =starters/emacs-<VER>.el= next to =init
 
 ** Coding companion (=starters/coding.el=)
 
-=starters/coding.el= is a version-agnostic snippet distilled from =docs/setting-up-emacs-for-coding/README.org= — eglot hooks for Java/C#/C++/TypeScript/Protobuf/Kotlin, commented-out flymake, diff-hl, and highlight-indent-guides blocks (diagnostics, inline VCS indicators, and indent guides are opt-in), eldoc, corfu with =corfu-auto nil=, dape =F5=/=F9=/=F10=/=F11= (with netcoredbg support), the local =emeld-sidebar= project file-tree (with current-line overlay and follow, plus the =C-c z= compare namespace and configurable fold indicators), =outline-indent= folding with an XML-aware imenu index and live preview, =cmake-mode=, =typescript-mode=, and =protobuf-mode=. =project-overview= is available on =C-x p O= but no longer replaces the startup splash screen. It's bundled as =init-starter-coding.el= at the toolkit root and installed to =~/.emacs.d/init-starter-coding.el= (not auto-loaded). All starter files share the =init-starter-= prefix so they group together in directory listings. Opt in alongside or instead of the per-version starter:
+=starters/coding.el= is a version-agnostic snippet distilled from =docs/setting-up-emacs-for-coding/README.org= — eglot hooks for Java/C#/C++/TypeScript/Protobuf/Kotlin/Python, commented-out flymake, diff-hl, and highlight-indent-guides blocks (diagnostics, inline VCS indicators, and indent guides are opt-in), eldoc, corfu with =corfu-auto nil=, dape =F5=/=F9=/=F10=/=F11= (with netcoredbg support), the local =emeld-sidebar= project file-tree (with current-line overlay and follow, plus the =C-c z= compare namespace and configurable fold indicators), =outline-indent= folding with an XML-aware imenu index and live preview, =cmake-mode=, =typescript-mode=, and =protobuf-mode=. Python gets Pyright as the full Eglot language server (completion, definitions, references, rename, document symbols and type diagnostics), Ruff as formatter/linter/fixer plus a Ruff Flymake backend, optional =python-ts-mode= through a bundled tree-sitter grammar, project-local virtualenv discovery, and a =C-c p= transient menu: Ruff format/fix/organize, file and project checks, code actions and diagnostics; run file/module/pytest; start, feed and restart the REPL; Pyright definitions/references, imenu and rename; set/unset the buffer's virtualenv and restart the LSP server. If Pyright is absent, Eglot falls back to =ruff server= and definitions/references use =dumb-jump=. On targets without =transient=, the same =C-c p= prefix falls back to the direct =f=/=c=/=a=/=d=/=r=/=t=/=s= keymap. Eldoc displays only in a dedicated right-hand side window: the buffer opens automatically when documentation is available and updates as point moves, and =C-c h= displays/focuses it; the echo area is not used for ElDoc. Eldoc work is skipped while the minibuffer is active, so =M-x= and other minibuffer commands are not disturbed by documentation requests or side-window placement. =project-overview= is available on =C-x p O= but no longer replaces the startup splash screen. It's bundled as =init-starter-coding.el= at the toolkit root and installed to =~/.emacs.d/init-starter-coding.el= (not auto-loaded). All starter files share the =init-starter-= prefix so they group together in directory listings. Opt in alongside or instead of the per-version starter:
 
 #+begin_src emacs-lisp
 (load (expand-file-name "init-starter-coding" user-emacs-directory) t t)
@@ -152,7 +216,7 @@ Blocks that need Emacs 29+ (eglot, =global-corfu-mode=) are guarded by =fboundp=
 
 * Tools drop-zone (non-Emacs binaries)
 
-=offline-packages/tools/= is a drop zone for /non-Emacs/ binaries shipped alongside the toolkit: language servers (JDTLS, csharp-ls, clangd, ada_language_server), debug adapters (=netcoredbg=), formatters. The contents are not tracked in git (gitignored, with a =.gitkeep= for structure) because they're platform-specific and often large.
+=offline-packages/tools/= is a drop zone for /non-Emacs/ binaries shipped alongside the toolkit: language servers (JDTLS, csharp-ls, clangd, ada_language_server, Pyright), formatters (Ruff), debug adapters (=netcoredbg=), formatters, and the Python tree-sitter grammar. The contents are not tracked in git (gitignored, with a =.gitkeep= for structure) because they're platform-specific and often large. =fetch-python-tools.sh= populates the Python entries.
 
 Layout mirrors whatever you want under =~/.emacs.d/bin/= on the target:
 
@@ -319,11 +383,11 @@ Default compression is gzip. Pass =--xz= for =xz -9e= (extreme preset) for a sma
 | Emacs 27.2 (14 pkgs) | ~600 KB | ~700 KB | ~1–2 MB          | ~55–65 MB       |
 | Emacs 30.2 (28 pkgs) | ~1.7 MB | ~700 KB | ~2–3 MB          | ~55–65 MB       |
 
-The =tools/= drop-zone is /omitted by default/ (~25 MB uncompressed =jasspa-me= / =mg= / =exiftool= binaries, ~15–20 MB in the tarball); add =--tools= to include it. The PlantUML engine (=local-packages/ox-plantuml-gantt/plantuml.jar=, ~29 MB) is likewise omitted by default; add =--with-plantuml-jar= to bundle it.
+The =tools/= drop-zone is /omitted by default/ (~25 MB uncompressed =jasspa-me= / =mg= / =exiftool= binaries, ~15–20 MB in the tarball); add =--tools= to include it. Ruff adds ~24 MB (Linux) or ~27 MB (Windows), Pyright ~34 MB, and the Python grammar ~0.5 MB. The PlantUML engine (=local-packages/ox-plantuml-gantt/plantuml.jar=, ~29 MB) is likewise omitted by default; add =--with-plantuml-jar= to bundle it.
 
-** --tools (MicroEmacs, mg, exiftool)
+** --tools (MicroEmacs, mg, exiftool, Ruff, tree-sitter)
 
-The =tools/= drop-zone (currently =jasspa-me=, =mg=, =exiftool=) is /omitted by default/ to keep the tarball lean (~25 MB uncompressed). Pass =--tools= to =create-install.sh= or =build-toolkit.sh= to include it:
+The =tools/= drop-zone (currently =jasspa-me=, =mg=, =exiftool=, =ruff=, =pyright=, =tree-sitter=) is /omitted by default/ to keep the tarball lean (~25 MB uncompressed, plus ~85 MB for Ruff/Pyright). Pass =--tools= to =create-install.sh= or =build-toolkit.sh= to include it:
 
 #+begin_src sh
 # Full toolkit including the standalone editor binaries + exiftool

@@ -11,7 +11,9 @@
 ;; External packages from the mirror: corfu, dape, cmake-mode, typescript-mode,
 ;; protobuf-mode, kotlin-mode, powershell.  The diff-hl and
 ;; highlight-indent-guides blocks are kept commented out as opt-in examples.
-;; Also wires the local emeld-sidebar package (project file-tree sidebar).
+;; Also wires the local emeld-sidebar package (project file-tree sidebar) and
+;; the Python stack: Pyright (full LSP), Ruff (formatter/linter/Flymake),
+;; python-ts-mode and a project-local virtualenv for the REPL.
 ;;
 ;; Version-gated: blocks that need Emacs >= 29 are guarded by `fboundp'
 ;; checks so loading under 27.x/28.x degrades to no-ops rather than erroring.
@@ -65,11 +67,481 @@
   (let ((bin (expand-file-name "bin" user-emacs-directory)))
     (dolist (sub '("exiftool" "jdtls/bin" "netcoredbg"
                    "ada_language_server/bin" "buf/bin"
-                   "kotlin-language-server/bin" "csharp-ls" "omnisharp"))
+                   "kotlin-language-server/bin" "csharp-ls" "omnisharp"
+                   "ruff"))
       (let ((p (expand-file-name sub bin)))
         (when (file-directory-p p)
           (setenv "PATH" (concat p path-separator (getenv "PATH")))
           (add-to-list 'exec-path p))))))
+
+;;
+;; -> python — Pyright LSP plus Ruff formatting/linting
+;;
+;; Pyright supplies completion, definitions, references, rename, document
+;; symbols and type diagnostics through eglot.  Ruff remains the formatter,
+;; linter and fast fixer through its CLI, and contributes Flymake diagnostics
+;; alongside Pyright.  Both are installed under ~/.emacs.d/bin/; system-wide
+;; `pyright-langserver' and `ruff' on PATH work too.  If Pyright is absent,
+;; eglot falls back to `ruff server', which covers diagnostics, formatting
+;; and code actions but not navigation/completion.
+;;
+
+;; Put the bundled grammar where treesit can find it and prefer
+;; python-ts-mode only when the grammar actually loads.
+(when (require 'treesit nil t)
+  (dolist (dir (list (expand-file-name "tree-sitter" user-emacs-directory)
+                     (expand-file-name "bin/tree-sitter" user-emacs-directory)))
+    (when (file-directory-p dir)
+      (add-to-list 'treesit-extra-load-path dir)))
+  (when (and (fboundp 'python-ts-mode)
+             (boundp 'major-mode-remap-alist)
+             (treesit-language-available-p 'python))
+    (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode))))
+
+(defun my/python-ruff-executable ()
+  "Return the Ruff executable, preferring the bundled copy."
+  (let* ((bin (expand-file-name "bin" user-emacs-directory))
+         (bundled (expand-file-name
+                   (if (eq system-type 'windows-nt) "ruff.exe" "ruff")
+                   (expand-file-name "ruff" bin))))
+    (cond ((file-executable-p bundled) bundled)
+          ((executable-find "ruff")))))
+
+(defun my/python-pyright-command ()
+  "Return the Pyright language-server command, or nil.
+Prefers the bundled npm package under ~/.emacs.d/bin/pyright/,
+then a system pyright-langserver."
+  (let* ((bin (expand-file-name "bin" user-emacs-directory))
+         (bundled (expand-file-name "pyright/langserver.index.js" bin))
+         (node (executable-find "node")))
+    (cond ((and node (file-readable-p bundled))
+           (list node bundled "--stdio"))
+          ((executable-find "pyright-langserver")
+           (list (executable-find "pyright-langserver") "--stdio")))))
+
+(defun my/python-lsp-command ()
+  "Return the preferred Python LSP command: Pyright, else Ruff."
+  (or (my/python-pyright-command)
+      (let ((ruff (my/python-ruff-executable)))
+        (when ruff (list ruff "server")))))
+
+(defun my/python-project-root ()
+  "Return the current project root, or nil."
+  (let ((project (project-current)))
+    (when project
+      (cond ((fboundp 'project-root) (project-root project))
+            ((fboundp 'project-roots) (car (project-roots project)))
+            (t nil)))))
+
+(defun my/python-eglot-capable-p (capability)
+  "Return non-nil when the current Eglot server advertises CAPABILITY."
+  (and (fboundp 'eglot-current-server)
+       (eglot-current-server)
+       (fboundp 'eglot-server-capable)
+       (eglot-server-capable capability)))
+
+(defun my/python-xref-backend ()
+  "Use dumb-jump when Eglot cannot provide definitions.
+Ruff's language server has no `:definitionProvider', so Eglot's
+xref backend would otherwise signal an unsupported-capability
+error.  Returning `dumb-jump' here lets `M-.' fall back to the
+grep/ripgrep backend instead."
+  (when (and (derived-mode-p 'python-mode 'python-ts-mode)
+             (not (my/python-eglot-capable-p :definitionProvider))
+             (require 'dumb-jump nil t)
+             (fboundp 'dumb-jump-xref-activate))
+    (dumb-jump-xref-activate)))
+
+(defun my/python-interpreter ()
+  "Return the Python interpreter for the current buffer."
+  (let* ((venv (and (boundp 'python-shell-virtualenv-root)
+                    python-shell-virtualenv-root))
+         (venv-exe (and venv
+                        (expand-file-name
+                         (if (eq system-type 'windows-nt)
+                             "Scripts/python.exe" "bin/python")
+                         venv)))
+         (configured (and (boundp 'python-shell-interpreter)
+                          python-shell-interpreter)))
+    (cond ((and venv-exe (file-executable-p venv-exe)) venv-exe)
+          ((and configured (executable-find configured)) configured)
+          ((executable-find "python3") "python3")
+          (t "python"))))
+
+(defun my/python-find-virtualenv (root)
+  "Return a virtualenv directory under ROOT, or nil."
+  (let (found)
+    (dolist (name '(".venv" "venv" "env"))
+      (let ((dir (expand-file-name name root)))
+        (when (and (not found) (file-directory-p dir))
+          (setq found dir))))
+    found))
+
+(require 'json)
+
+(defun my/python--line-column-to-point (line column)
+  "Return the buffer position for 1-based LINE and COLUMN."
+  (save-excursion
+    (goto-char (point-min))
+    (forward-line (max 0 (1- line)))
+    (goto-char (min (+ (line-beginning-position)
+                       (max 0 (1- column)))
+                    (line-end-position)))
+    (point)))
+
+(defun my/python-ruff-flymake-diagnostics (diagnostics source)
+  "Convert Ruff JSON DIAGNOSTICS to Flymake diagnostics for SOURCE."
+  (let (result)
+    (dolist (item diagnostics)
+      (let* ((location (alist-get 'location item))
+             (end (alist-get 'end_location item))
+             (row (alist-get 'row location))
+             (column (alist-get 'column location))
+             (end-row (alist-get 'row end))
+             (end-column (alist-get 'column end))
+             (code (alist-get 'code item))
+             (text (alist-get 'message item)))
+        (when (and row column)
+          (with-current-buffer source
+            (let ((beg (my/python--line-column-to-point row column))
+                  (finish (if (and end-row end-column)
+                              (my/python--line-column-to-point
+                               end-row end-column)
+                            (my/python--line-column-to-point row column))))
+              (when (<= finish beg)
+                (setq finish (min (point-max) (1+ beg))))
+              (push (flymake-make-diagnostic
+                     source beg finish :warning
+                     (if code (format "%s: %s" code text) text))
+                    result))))))
+    (nreverse result)))
+
+(defvar-local my/python-ruff-flymake-process nil
+  "Current Ruff Flymake process for this buffer.")
+
+(defun my/python-ruff-flymake (report-fn &rest _args)
+  "Flymake backend running `ruff check' on the current buffer."
+  (let ((ruff (my/python-ruff-executable))
+        (source (current-buffer))
+        (file (or buffer-file-name "stdin.py"))
+        (out (generate-new-buffer " *ruff-flymake-out*"))
+        (err (generate-new-buffer " *ruff-flymake-err*")))
+    (when (process-live-p my/python-ruff-flymake-process)
+      (let ((old my/python-ruff-flymake-process))
+        (setq my/python-ruff-flymake-process nil)
+        (delete-process old)))
+    (if (not ruff)
+        (progn
+          (funcall report-fn :error "Ruff is not installed")
+          (kill-buffer out)
+          (kill-buffer err))
+      (let ((proc (make-process
+                   :name "ruff-flymake"
+                   :noquery t
+                   :connection-type 'pipe
+                   :coding 'utf-8-unix
+                   :buffer out
+                   :stderr err
+                   :command (list ruff "check" "--output-format=json"
+                                  "--stdin-filename" file "-")
+                   :sentinel
+                   (lambda (proc _event)
+                     (when (memq (process-status proc) '(exit signal))
+                       (unwind-protect
+                           (when (and (buffer-live-p source)
+                                      (with-current-buffer source
+                                        (eq proc my/python-ruff-flymake-process)))
+                             (with-current-buffer source
+                               (setq my/python-ruff-flymake-process nil))
+                             (let ((diagnostics
+                                    (with-current-buffer out
+                                      (goto-char (point-min))
+                                      (let ((json-object-type 'alist)
+                                            (json-array-type 'list)
+                                            (json-key-type 'symbol))
+                                        (condition-case nil
+                                            (json-read)
+                                          (error nil))))))
+                               (if (buffer-live-p source)
+                                   (with-current-buffer source
+                                     (funcall report-fn
+                                              (my/python-ruff-flymake-diagnostics
+                                               diagnostics source)))
+                                 (funcall report-fn :interrupt))))
+                         (when (buffer-live-p out) (kill-buffer out))
+                         (when (buffer-live-p err) (kill-buffer err))))))))
+        (if (process-live-p proc)
+            (progn
+              (setq my/python-ruff-flymake-process proc)
+              (process-send-string
+               proc
+               (with-current-buffer source
+                 (buffer-substring-no-properties (point-min) (point-max))))
+              (process-send-eof proc))
+          (funcall report-fn :error "Could not start Ruff")
+          (kill-buffer out)
+          (kill-buffer err))))))
+
+(defun my/python-ruff-apply (args &optional label)
+  "Run Ruff with ARGS on the current buffer and replace its contents.
+ARGS excludes `--stdin-filename' and the trailing `-'.  LABEL is
+used in the success message."
+  (let ((ruff (my/python-ruff-executable))
+        (file (or buffer-file-name "stdin.py"))
+        (source (current-buffer))
+        (out (generate-new-buffer " *ruff-output*")))
+    (if (not ruff)
+        (progn
+          (kill-buffer out)
+          (user-error "Ruff is not installed"))
+      (unwind-protect
+          (let ((status
+                 (with-temp-buffer
+                   (insert-buffer-substring source)
+                   (apply #'call-process-region
+                          (point-min) (point-max)
+                          ruff nil (list out nil) nil
+                          (append args
+                                  (list "--stdin-filename" file "-"))))))
+            (if (and (integerp status) (<= status 1))
+                (let ((new (with-current-buffer out (buffer-string))))
+                  (if (string= new
+                               (with-current-buffer source
+                                 (buffer-substring-no-properties
+                                  (point-min) (point-max))))
+                      (message "Ruff: no changes")
+                    (with-current-buffer source
+                      (let ((tmp (generate-new-buffer " *ruff-temp*")))
+                        (unwind-protect
+                            (progn
+                              (with-current-buffer tmp (insert new))
+                              (if (fboundp 'replace-region-contents)
+                                  (replace-region-contents
+                                   (point-min) (point-max) tmp)
+                                (with-no-warnings
+                                  (replace-buffer-contents tmp))))
+                          (kill-buffer tmp))))
+                    (message "Ruff: %s"
+                             (or label
+                                 (mapconcat #'identity args " ")))))
+              (user-error "Ruff failed (exit %s)" status)))
+        (kill-buffer out)))))
+
+(defun my/python-setup ()
+  "Set up a Python buffer: virtualenv, Pyright/Ruff and key bindings."
+  (when (boundp 'python-shell-virtualenv-root)
+    (let ((root (my/python-project-root)))
+      (when root
+        (let ((venv (my/python-find-virtualenv root)))
+          (when (and venv (not python-shell-virtualenv-root))
+            (setq-local python-shell-virtualenv-root venv))))))
+  ;; Keep the fallback ahead of Eglot's own xref backend for this buffer.
+  (add-hook 'xref-backend-functions #'my/python-xref-backend -10 t)
+  ;; Ruff diagnostics stay available alongside Pyright's Flymake backend.
+  (when (my/python-ruff-executable)
+    ;; python-mode's stock backend cannot find pyflakes; use Ruff instead.
+    (setq-local flymake-diagnostic-functions
+                (delq 'python-flymake flymake-diagnostic-functions))
+    (add-hook 'flymake-diagnostic-functions #'my/python-ruff-flymake nil t)
+    (when (fboundp 'flymake-mode)
+      (flymake-mode 1)
+      (when (fboundp 'flymake-start) (flymake-start))))
+  (when (and (fboundp 'eglot-ensure)
+             (my/python-lsp-command))
+    (eglot-ensure)))
+
+(defun my/python-eglot-managed ()
+  "Keep the Ruff Flymake backend after Eglot installs its own."
+  (when (and (derived-mode-p 'python-mode 'python-ts-mode)
+             (fboundp 'eglot-current-server)
+             (eglot-current-server))
+    (add-hook 'flymake-diagnostic-functions #'my/python-ruff-flymake nil t)
+    (when (fboundp 'flymake-start) (flymake-start))))
+
+(add-hook 'eglot-managed-mode-hook #'my/python-eglot-managed)
+
+(defun my/python-format-buffer ()
+  "Format the current Python buffer with `ruff format'."
+  (interactive)
+  (my/python-ruff-apply '("format" "--quiet") "formatted"))
+
+(defun my/python-code-actions ()
+  "Ask Eglot for code actions at point."
+  (interactive)
+  (unless (and (require 'eglot nil t) (eglot-current-server))
+    (user-error "No Eglot server is running"))
+  (call-interactively #'eglot-code-actions))
+
+(defun my/python-fix-all ()
+  "Apply Ruff's safe fixes to the whole buffer."
+  (interactive)
+  (my/python-ruff-apply '("check" "--fix" "--quiet") "fixed"))
+
+(defun my/python-organize-imports ()
+  "Organize imports in the whole buffer with Ruff."
+  (interactive)
+  (my/python-ruff-apply '("check" "--select" "I" "--fix" "--quiet")
+                        "organized imports"))
+
+(defun my/python-show-diagnostics ()
+  "Show Flymake diagnostics for the current buffer."
+  (interactive)
+  (cond ((fboundp 'flymake-show-buffer-diagnostics)
+         (call-interactively #'flymake-show-buffer-diagnostics))
+        ((fboundp 'flymake-show-diagnostics-buffer)
+         (call-interactively #'flymake-show-diagnostics-buffer))
+        (t (user-error "Flymake is not available"))))
+
+(defun my/python-rename ()
+  "Rename the symbol at point through Eglot/Ruff."
+  (interactive)
+  (unless (and (require 'eglot nil t) (eglot-current-server))
+    (user-error "No Eglot server is running"))
+  (unless (eglot-server-capable :renameProvider)
+    (user-error "The current LSP server does not support rename"))
+  (call-interactively #'eglot-rename))
+
+(defun my/python-ruff-check ()
+  "Run `ruff check' on the current file."
+  (interactive)
+  (let ((ruff (my/python-ruff-executable))
+        (file (buffer-file-name)))
+    (unless ruff (user-error "Ruff is not installed"))
+    (unless file (user-error "Buffer is not visiting a file"))
+    (compile (mapconcat #'shell-quote-argument
+                        (list ruff "check" "--output-format=concise" file)
+                        " "))))
+
+(defun my/python-ruff-check-project ()
+  "Run `ruff check' on the current project."
+  (interactive)
+  (let ((ruff (my/python-ruff-executable))
+        (default-directory (or (my/python-project-root) default-directory)))
+    (unless ruff (user-error "Ruff is not installed"))
+    (compile (mapconcat #'shell-quote-argument
+                        (list ruff "check" "--output-format=concise" ".")
+                        " "))))
+
+(defun my/python-run-buffer ()
+  "Run the current Python file with the buffer's interpreter."
+  (interactive)
+  (let ((file (buffer-file-name)))
+    (unless file (user-error "Buffer is not visiting a file"))
+    (compile (mapconcat #'shell-quote-argument
+                        (list (my/python-interpreter) file)
+                        " "))))
+
+(defun my/python-run-module (module)
+  "Run Python MODULE with the buffer's interpreter."
+  (interactive "sPython module: ")
+  (let ((default-directory (or (my/python-project-root) default-directory)))
+    (compile (mapconcat #'shell-quote-argument
+                        (list (my/python-interpreter) "-m" module)
+                        " "))))
+
+(defun my/python-run-tests ()
+  "Run `pytest' for the current project."
+  (interactive)
+  (let ((default-directory (or (my/python-project-root) default-directory)))
+    (compile (concat (shell-quote-argument (my/python-interpreter))
+                     " -m pytest"))))
+
+(defun my/python-set-virtualenv (dir)
+  "Use DIR as the Python virtualenv for the current buffer."
+  (interactive "DVirtualenv root: ")
+  (unless (boundp 'python-shell-virtualenv-root)
+    (user-error "This Emacs has no `python-shell-virtualenv-root'"))
+  (setq-local python-shell-virtualenv-root
+              (directory-file-name (expand-file-name dir)))
+  (message "Python virtualenv: %s" python-shell-virtualenv-root))
+
+(defun my/python-unset-virtualenv ()
+  "Clear the buffer-local Python virtualenv."
+  (interactive)
+  (unless (boundp 'python-shell-virtualenv-root)
+    (user-error "This Emacs has no `python-shell-virtualenv-root'"))
+  (kill-local-variable 'python-shell-virtualenv-root)
+  (message "Python virtualenv: %s" (or python-shell-virtualenv-root "none")))
+
+(defun my/python-restart-repl ()
+  "Restart the inferior Python process."
+  (interactive)
+  (if (fboundp 'python-shell-restart)
+      (python-shell-restart)
+    (run-python (python-shell-parse-command) t)))
+
+(defun my/python-restart-lsp ()
+  "Restart the Eglot server for the current Python buffer."
+  (interactive)
+  (unless (require 'eglot nil t)
+    (user-error "Eglot is not available"))
+  (let ((server (eglot-current-server)))
+    (if server
+        (eglot-reconnect server)
+      (eglot-ensure))))
+
+;; The transient menu is the preferred entry point.  On older targets where
+;; transient is unavailable, keep the plain prefix keymap as a fallback.
+(eval-and-compile
+  (require 'transient nil t))
+
+(when (fboundp 'transient-define-prefix)
+  (transient-define-prefix my/python-menu ()
+    "Python: Ruff, Eglot, REPL, tests and virtualenv."
+    :transient-non-suffix #'transient--do-stay
+    [["Format / lint"
+      ("f" "Format buffer"        my/python-format-buffer)
+      ("F" "Fix all (Ruff)"       my/python-fix-all)
+      ("o" "Organize imports"     my/python-organize-imports)
+      ("c" "Ruff check file"      my/python-ruff-check)
+      ("C" "Ruff check project"   my/python-ruff-check-project)
+      ("a" "Code actions…"        my/python-code-actions)
+      ("d" "Diagnostics"          my/python-show-diagnostics)]
+     ["Run / test"
+      ("r" "Run file"             my/python-run-buffer)
+      ("m" "Run module…"          my/python-run-module)
+      ("t" "Run pytest"           my/python-run-tests)]
+     ["REPL"
+      ("s" "Start / switch REPL"  run-python)
+      ("b" "Send buffer"          python-shell-send-buffer)
+      ("e" "Send defun"           python-shell-send-defun)
+      ("S" "Restart REPL"         my/python-restart-repl)]
+     ["Navigate / edit"
+      ("g" "Definition"           xref-find-definitions)
+      ("G" "References"           xref-find-references)
+      ("i" "Imenu"                imenu)
+      ("n" "Rename (LSP)"         my/python-rename)]
+     ["Environment / LSP"
+      ("v" "Set virtualenv…"      my/python-set-virtualenv)
+      ("V" "Unset virtualenv"     my/python-unset-virtualenv)
+      ("L" "Restart LSP"          my/python-restart-lsp)]]))
+
+(defvar my/python-tools-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map (kbd "f") #'my/python-format-buffer)
+    (define-key map (kbd "c") #'my/python-ruff-check)
+    (define-key map (kbd "a") #'my/python-code-actions)
+    (define-key map (kbd "d") #'my/python-show-diagnostics)
+    (define-key map (kbd "r") #'my/python-run-buffer)
+    (define-key map (kbd "t") #'my/python-run-tests)
+    (define-key map (kbd "s") #'run-python)
+    map)
+  "Fallback keymap for Python buffers when transient is unavailable.")
+
+(add-hook 'python-mode-hook #'my/python-setup)
+(add-hook 'python-ts-mode-hook #'my/python-setup)
+
+(with-eval-after-load 'python
+  (when (and (eq system-type 'gnu/linux)
+             (string= python-shell-interpreter "python")
+             (executable-find "python3"))
+    (setq python-shell-interpreter "python3"))
+  (let ((binding (if (fboundp 'my/python-menu)
+                     #'my/python-menu
+                   my/python-tools-map)))
+    (define-key python-mode-map (kbd "C-c p") binding)
+    (when (boundp 'python-ts-mode-map)
+      (define-key python-ts-mode-map (kbd "C-c p") binding))))
 
 ;;
 ;; -> performance — LSP servers emit lots of stdout
@@ -134,7 +606,11 @@
                        `((csharp-mode csharp-ts-mode) . (,omnisharp-linux "--lsp")))))
       (when (file-executable-p kls)
         (add-to-list 'eglot-server-programs
-                     `(kotlin-mode . (,kls)))))
+                     `(kotlin-mode . (,kls))))
+      (let ((server (my/python-lsp-command)))
+        (when server
+          (add-to-list 'eglot-server-programs
+                       `((python-mode python-ts-mode) . ,server)))))
     ;; Quieter, less chatty shutdown in batch/smoke tests.
     (setq eglot-autoshutdown t
           eglot-sync-connect 0)
@@ -235,11 +711,56 @@
   (define-key magit-status-mode-map (kbd "C-w") nil))
 
 ;;
-;; -> eldoc — signature hints in echo area, built-in.
+;; -> eldoc — documentation in a right-hand side window only
 ;;
+;; ElDoc displays exclusively in the right-hand side buffer; the echo area
+;; is not used for documentation.  The buffer opens automatically when
+;; documentation is available and keeps updating as point moves.
+;;
+(add-to-list 'display-buffer-alist
+             '("\\` ?\\*eldoc.*\\*\\'"
+               (display-buffer-in-side-window)
+               (side . right)
+               (slot . 0)
+               (window-width . 0.35)
+               (preserve-size . (t . nil))
+               (inhibit-same-window . t)))
+
+(defun my/eldoc-display-in-side-buffer (docs _interactive)
+  "Display ElDoc DOCS in the right-hand side buffer.
+Do not rearrange windows while the minibuffer is active."
+  (eldoc-display-in-buffer
+   docs (not (or (active-minibuffer-window) (minibufferp)))))
+
+(defun my/eldoc--skip-while-minibuffer (orig &rest args)
+  "Skip ElDoc work while the minibuffer is in use.
+ElDoc timers and post-command hooks still fire while `M-x',
+`C-x C-f' and friends are reading input; running documentation
+functions there can interfere with minibuffer completion."
+  (unless (active-minibuffer-window)
+    (apply orig args)))
+
+(when (fboundp 'eldoc--invoke-strategy)
+  (unless (advice-member-p #'my/eldoc--skip-while-minibuffer
+                           'eldoc--invoke-strategy)
+    (advice-add 'eldoc--invoke-strategy :around
+                #'my/eldoc--skip-while-minibuffer)))
+
+(defun my/eldoc-show-doc-buffer ()
+  "Display and select the ElDoc documentation buffer."
+  (interactive)
+  (require 'eldoc)
+  (unless (fboundp 'eldoc-doc-buffer)
+    (user-error "This Emacs has no `eldoc-doc-buffer'"))
+  (let ((window (display-buffer (eldoc-doc-buffer))))
+    (when window (select-window window))))
+
 (use-package eldoc
-  :custom
-  (eldoc-echo-area-use-multiline-p nil))
+  :bind ("C-c h" . my/eldoc-show-doc-buffer)
+  :config
+  (when (and (boundp 'eldoc-display-functions)
+             (fboundp 'eldoc-display-in-buffer))
+    (setq eldoc-display-functions '(my/eldoc-display-in-side-buffer))))
 
 ;;
 ;; -> corfu — in-buffer completion UI. Manual trigger keeps the echo area

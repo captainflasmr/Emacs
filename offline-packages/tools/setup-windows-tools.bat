@@ -7,6 +7,8 @@
 ::   JDTLS, kotlin-language-server, ada_language_server, buf
 ::   hunspell, cmake, clang, Pandoc, protoc, svn2git
 ::   Apache-Subversion (svn), omnisharp-win-x64, exiftool
+::   Ruff (Python LSP/formatter/linter)
+::   Pyright (Python language server; Node.js)
 ::
 :: Run AFTER setup.bat.  Installs into %APPDATA%\.emacs.d\bin\ by default.
 :: (matching Windows init.el `~/bin/...` paths).  Pass a different root:
@@ -42,7 +44,7 @@ echo.
 :: ============================================================
 :: 1. PortableGit — Git + coreutils (bash, find, grep, sed, etc.)
 :: ============================================================
-echo [1/16] PortableGit (Git + coreutils)...
+echo [1/18] PortableGit (Git + coreutils)...
 set GIT_DIR=%ROOT%\PortableGit
 if exist "!GIT_DIR!\.done" goto ALREADY_GIT
   if exist "!GIT_DIR!" rmdir /s /q "!GIT_DIR!"
@@ -67,7 +69,7 @@ if exist "!GIT_DIR!\.done" goto ALREADY_GIT
 :: ============================================================
 :: 2. ripgrep (rg) — fast code search in ~/bin/find/
 :: ============================================================
-echo [2/16] ripgrep (rg.exe)...
+echo [2/18] ripgrep (rg.exe)...
 set FIND_DIR=%ROOT%\find
 if not exist "!FIND_DIR!" mkdir "!FIND_DIR!"
 set RGZIP=ripgrep-14.1.1-x86_64-pc-windows-gnu.zip
@@ -94,7 +96,7 @@ if exist "!FIND_DIR!\rg.exe" goto ALREADY_RG
 :: ============================================================
 :: 3. Hunspell — spell checking dictionaries + binaries
 :: ============================================================
-echo [3/16] Hunspell (spell checker)...
+echo [3/18] Hunspell (spell checker)...
 set HUN_DIR=%ROOT%\hunspell
 if exist "!HUN_DIR!\.done" goto ALREADY_HUN
   if exist "!HUN_DIR!" rmdir /s /q "!HUN_DIR!"
@@ -135,7 +137,7 @@ if exist "!HUN_DIR!\.done" goto ALREADY_HUN
 :: ============================================================
 :: 4. netcoredbg — .NET debugger for dape
 :: ============================================================
-echo [4/16] netcoredbg (.NET debugger)...
+echo [4/18] netcoredbg (.NET debugger)...
 set NC_DIR=%ROOT%\netcoredbg
 if exist "!NC_DIR!\.done" goto ALREADY_NC
   if exist "!NC_DIR!" rmdir /s /q "!NC_DIR!"
@@ -159,7 +161,7 @@ if exist "!NC_DIR!\.done" goto ALREADY_NC
 :: ============================================================
 :: 5. csharp-ls — C# Language Server (via dotnet tool)
 :: ============================================================
-echo [5/16] csharp-ls (C# Language Server)...
+echo [5/18] csharp-ls (C# Language Server)...
 where dotnet >nul 2>nul
 if !errorlevel! neq 0 goto NO_DOTNET
   mkdir "%ROOT%\csharp-ls" 2>nul
@@ -182,7 +184,7 @@ if !errorlevel! neq 0 goto NO_DOTNET
 :: ============================================================
 :: 6. ffmpeg — video processing
 :: ============================================================
-echo [6/16] ffmpeg (video processing)...
+echo [6/18] ffmpeg (video processing)...
 set FF_DIR=%ROOT%\ffmpeg-7.1.1-essentials_build
 if exist "!FF_DIR!\.done" goto ALREADY_FF
   if exist "!FF_DIR!" rmdir /s /q "!FF_DIR!"
@@ -212,7 +214,7 @@ if exist "!FF_DIR!\.done" goto ALREADY_FF
 :: 7. ImageMagick — image processing (for image-dired)
 ::    Downloaded as .7z and extracted by Windows tar.
 :: ============================================================
-echo [7/16] ImageMagick (image processing)...
+echo [7/18] ImageMagick (image processing)...
 set IM_DIR=%ROOT%\ImageMagick-7.1.2-27-portable-Q16-x64
 if exist "!IM_DIR!\.done" goto ALREADY_IM
   if exist "!IM_DIR!" rmdir /s /q "!IM_DIR!"
@@ -240,7 +242,7 @@ if exist "!IM_DIR!\.done" goto ALREADY_IM
 :: ============================================================
 :: 8. CMake — build tool
 :: ============================================================
-echo [8/16] CMake (build tool)...
+echo [8/18] CMake (build tool)...
 set CMAKE_DIR=%ROOT%\cmake
 if exist "!CMAKE_DIR!\.done" goto ALREADY_CMAKE
   if exist "!CMAKE_DIR!" rmdir /s /q "!CMAKE_DIR!"
@@ -267,7 +269,7 @@ if exist "!CMAKE_DIR!\.done" goto ALREADY_CMAKE
 :: ============================================================
 :: 9. Clang — C/C++ language server + compiler
 :: ============================================================
-echo [9/16] Clang (C/C++ toolchain)...
+echo [9/18] Clang (C/C++ toolchain)...
 set CLANG_DIR=%ROOT%\clang
 if exist "!CLANG_DIR!\.done" goto ALREADY_CLANG
   if exist "!CLANG_DIR!" rmdir /s /q "!CLANG_DIR!"
@@ -294,7 +296,7 @@ if exist "!CLANG_DIR!\.done" goto ALREADY_CLANG
 :: 10. JDTLS + kotlin-language-server — Java-based servers
 ::     Already bundled in toolkit tools/ — copy them over
 :: ============================================================
-echo [10/16] JDTLS + kotlin-language-server (Java-based)...
+echo [10/18] JDTLS + kotlin-language-server (Java-based)...
 set TOOLKIT_TOOLS=%~dp0..\..\tools
 if exist "!TOOLKIT_TOOLS!\jdtls" (
   xcopy /E /I /Y "!TOOLKIT_TOOLS!\jdtls" "%ROOT%\.emacs.d\bin\jdtls\" >nul 2>nul
@@ -312,7 +314,7 @@ echo      kotlin-ls: https://github.com/fwcd/kotlin-language-server/releases
 :: ============================================================
 :: 11. ada_language_server
 :: ============================================================
-echo [11/16] ada_language_server...
+echo [11/18] ada_language_server...
 if exist "%ROOT%\ada_language_server\.done" goto ALREADY_ALS
   set ALSZIP=als-2026.3.202607051-win32-x64.tar.gz
   set ALSURL=https://github.com/AdaCore/ada_language_server/releases/download/2026.3.202607051/!ALSZIP!
@@ -336,7 +338,7 @@ if exist "%ROOT%\ada_language_server\.done" goto ALREADY_ALS
 :: ============================================================
 :: 12. buf — Protocol Buffers CLI+LSP
 :: ============================================================
-echo [12/16] buf (protobuf CLI+LSP)...
+echo [12/18] buf (protobuf CLI+LSP)...
 if exist "%ROOT%\buf\.done" goto ALREADY_BUF
   mkdir "%ROOT%\buf" 2>nul
   pushd "%ROOT%\buf"
@@ -358,7 +360,7 @@ if exist "%ROOT%\buf\.done" goto ALREADY_BUF
 :: ============================================================
 :: 13. protoc — Protocol Buffers compiler
 :: ============================================================
-echo [13/16] protoc (Protocol Buffers compiler)...
+echo [13/18] protoc (Protocol Buffers compiler)...
 set PROTOC_DIR=%ROOT%\protoc
 if exist "!PROTOC_DIR!\.done" goto ALREADY_PROTOC
   if exist "!PROTOC_DIR!" rmdir /s /q "!PROTOC_DIR!"
@@ -385,7 +387,7 @@ if exist "!PROTOC_DIR!\.done" goto ALREADY_PROTOC
 :: ============================================================
 :: 14. Apache-Subversion (svn)
 :: ============================================================
-echo [14/16] Apache-Subversion (svn CLI)...
+echo [14/18] Apache-Subversion (svn CLI)...
 set SVN_DIR=%ROOT%\svn
 if exist "!SVN_DIR!\.done" goto ALREADY_SVN
   if exist "!SVN_DIR!" rmdir /s /q "!SVN_DIR!"
@@ -416,7 +418,7 @@ if exist "!SVN_DIR!\.done" goto ALREADY_SVN
 :: ============================================================
 :: 15. omnisharp-win-x64 — OmniSharp C# Language Server
 :: ============================================================
-echo [15/16] omnisharp-win-x64 (OmniSharp C# LSP)...
+echo [15/18] omnisharp-win-x64 (OmniSharp C# LSP)...
 set OMNISHARP_DIR=%ROOT%\omnisharp
 if exist "!OMNISHARP_DIR!\.done" goto ALREADY_OMNISHARP
   if exist "!OMNISHARP_DIR!" rmdir /s /q "!OMNISHARP_DIR!"
@@ -441,7 +443,7 @@ if exist "!OMNISHARP_DIR!\.done" goto ALREADY_OMNISHARP
 :: ============================================================
 :: 16. exiftool — Image metadata editor
 :: ============================================================
-echo [16/16] exiftool (image metadata editor)...
+echo [16/18] exiftool (image metadata editor)...
 set EXIF_DIR=%ROOT%\exiftool
 if exist "!EXIF_DIR!\.done" goto ALREADY_EXIF
   if exist "!EXIF_DIR!" rmdir /s /q "!EXIF_DIR!"
@@ -464,7 +466,55 @@ if exist "!EXIF_DIR!\.done" goto ALREADY_EXIF
   echo    Already installed.
 :END_EXIF
 
+:: ============================================================
+:: 17. Ruff — Python formatter and linter
+:: ============================================================
+echo [17/18] Ruff (Python)...
+set RUFF_DIR=%ROOT%\ruff
+if exist "!RUFF_DIR!\ruff.exe" goto ALREADY_RUFF
+  if not exist "!RUFF_DIR!" mkdir "!RUFF_DIR!"
+  set RUFFZIP=ruff-x86_64-pc-windows-msvc.zip
+  set RUFFURL=https://github.com/astral-sh/ruff/releases/download/0.17.6/!RUFFZIP!
+  echo    Downloading from !RUFFURL!...
+  call :download "!RUFFURL!" "%TMP%\!RUFFZIP!"
+  if not exist "%TMP%\!RUFFZIP!" goto FAIL_RUFF
+  tar -xf "%TMP%\!RUFFZIP!" -C "!RUFF_DIR!"
+  del "%TMP%\!RUFFZIP!"
+  copy nul "!RUFF_DIR!\.done" >nul
+  echo    Ruff installed.
+  goto END_RUFF
+:FAIL_RUFF
+  echo    Download failed. Install from https://github.com/astral-sh/ruff/releases
+  goto END_RUFF
+:ALREADY_RUFF
+  echo    Already installed.
+:END_RUFF
+
+:: ============================================================
+:: 18. Pyright — Python language server (JavaScript, needs Node.js)
+:: ============================================================
+echo [18/18] Pyright (Python language server)...
+set PYRIGHT_DIR=%ROOT%\pyright
+if exist "!PYRIGHT_DIR!\langserver.index.js" goto ALREADY_PYRIGHT
+  if not exist "!PYRIGHT_DIR!" mkdir "!PYRIGHT_DIR!"
+  set PYRIGHT_TGZ=pyright-1.1.414.tgz
+  set PYRIGHT_URL=https://registry.npmjs.org/pyright/-/pyright-1.1.414.tgz
+  echo    Downloading from !PYRIGHT_URL!...
+  call :download "!PYRIGHT_URL!" "%TMP%\!PYRIGHT_TGZ!"
+  if not exist "%TMP%\!PYRIGHT_TGZ!" goto FAIL_PYRIGHT
+  tar -xzf "%TMP%\!PYRIGHT_TGZ!" -C "!PYRIGHT_DIR!" --strip-components=1
+  del "%TMP%\!PYRIGHT_TGZ!"
+  echo    Pyright installed.
+  goto END_PYRIGHT
+:FAIL_PYRIGHT
+  echo    Download failed. Install with: npm install -g pyright
+  goto END_PYRIGHT
+:ALREADY_PYRIGHT
+  echo    Already installed.
+:END_PYRIGHT
+
 goto :main
+
 
 :download
 if "%HAVE_CURL%"=="1" (
@@ -512,6 +562,8 @@ echo   csharp-ls       -^> %ROOT%\csharp-ls  (if .NET SDK available)
 echo   svn             -^> %ROOT%\svn\bin
 echo   omnisharp       -^> %ROOT%\omnisharp
 echo   exiftool        -^> %ROOT%\exiftool
+echo   ruff            -^> %ROOT%\ruff\ruff.exe
+echo   pyright         -^> %ROOT%\pyright  (needs Node.js)
 echo.
 echo =================================================================
 echo PATH setup for Emacs (add to your Windows init.el):
@@ -532,7 +584,12 @@ echo             ,(concat bin-root "/clang/bin"^)
 echo             ,(concat bin-root "/cmake"^)
 echo             ,(concat bin-root "/protoc"^)
 echo             ,(concat bin-root "/ada_language_server"^)
-echo             ,(concat bin-root "/buf"^)echo             ,(concat bin-root "/svn/bin"^)echo             ,(concat bin-root "/omnisharp"^)echo             ,(concat bin-root "/exiftool"^)
+echo             ,(concat bin-root "/buf"^)
+echo             ,(concat bin-root "/svn/bin"^)
+echo             ,(concat bin-root "/omnisharp"^)
+echo             ,(concat bin-root "/exiftool"^)
+echo             ,(concat bin-root "/ruff"^)
+echo             ,(concat bin-root "/pyright"^)
 echo             "C:/Program Files/Pandoc")))
 echo     (setenv "PATH" (concat (mapconcat 'identity xPaths ";") ";" (getenv "PATH"^)^))
 echo     (setq exec-path (append xPaths (parse-colon-path (getenv "PATH"^)^)^)^))

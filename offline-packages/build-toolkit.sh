@@ -21,10 +21,11 @@
 #                           instead of pulling fresh from GitHub.
 #       --xz                Use xz -9e (.tar.xz) instead of gzip (.tar.gz).
 #                           Smaller output, needs more RAM for compression.
-#       --tools             Include tools/ drop-zone (jasspa-me, mg, exiftool).
-#                           Default: off — the toolkit is built without them
-#                           and gets a plain filename; with --tools the name
-#                           gains a "-tools" suffix.
+#       --tools             Include tools/ drop-zone (jasspa-me, mg, exiftool,
+#                           ruff, pyright, tree-sitter).  Default: off — the
+#                           toolkit is built without them and gets a plain
+#                           filename; with --tools the name gains a "-tools"
+#                           suffix.
 #       --with-plantuml-jar Bundle the ~29 MB PlantUML jar from
 #                           local-packages/ox-plantuml-gantt/. Default: off —
 #                           supply a jar on the target when rendering charts.
@@ -325,12 +326,12 @@ if [[ -d "$DOCS_SRC" ]] \
     | tar -C "${STAGING}/docs" -xf -
 fi
 
-# --- Standalone tools (MicroEmacs, mg, exiftool) ---
+# --- Standalone tools (MicroEmacs, mg, exiftool, Ruff, Pyright, tree-sitter) ---
 # Optional — omitted by default to keep the tarball small. Pass --tools to
 # bundle them; setup.sh installs them to ~/.emacs.d/bin/ on the target so
-# they are always available from PATH.
+# they are always available from PATH (and treesit-extra-load-path).
 TOOLS_SRC="${SCRIPT_DIR}/tools"
-TOOLS_INCLUDE=(jasspa-me mg exiftool)
+TOOLS_INCLUDE=(jasspa-me mg exiftool ruff pyright tree-sitter)
 if [[ "$INCLUDE_TOOLS" -eq 1 ]] && [[ -d "$TOOLS_SRC" ]]; then
   for tool in "${TOOLS_INCLUDE[@]}"; do
     if [[ -d "${TOOLS_SRC}/${tool}" ]] \

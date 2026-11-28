@@ -18,8 +18,18 @@ eglot / dape automatically.
 | ~kotlin-language-server/~                          | ~90 MB  | https://github.com/fwcd/kotlin-language-server/releases/latest (~server.zip~)  | eglot (kotlin-mode). Requires a JRE on the target (~java --version~). Windows ~.bat~ launcher dropped. |
 | ~npm/typescript-*.tgz~                             | ~5 MB   | ~npm pack typescript typescript-language-server~                               | ~npm install -g~ on the target                                                                         |
 | ~exiftool/~                                          | ~6 MB   | https://sourceforge.net/projects/exiftool/files/Image-ExifTool-13.59.tar.gz/download                              | transmute (image metadata; Perl script + =lib/= tree, needs =perl= on target)                          |
+| ~ruff/ruff~                                         | ~24 MB  | https://github.com/astral-sh/ruff/releases (linux-x86_64)                     | ~ruff format~, ~ruff check --fix~, Ruff Flymake backend, fallback eglot server                         |
+| ~ruff/ruff.exe~                                     | ~27 MB  | https://github.com/astral-sh/ruff/releases (windows-x86_64)                   | Windows equivalent of the above                                                                        |
+| ~pyright/~                                          | ~34 MB  | ~npm pack pyright@1.1.414~ (pure JavaScript)                                   | eglot (python-mode/python-ts-mode). Requires Node.js on the target.                                    |
+| ~tree-sitter/libtree-sitter-python.so~              | ~0.5 MB | Built from https://github.com/tree-sitter/tree-sitter-python (v0.25.0)        | python-ts-mode font-lock/indentation/navigation                                                        |
 
-Total ~426 MB.
+Total ~512 MB (Linux bundle; ~26 MB more with the Windows Ruff binary).
+
+The Python rows are populated by ~offline-packages/fetch-python-tools.sh~,
+which downloads Ruff for both platforms, verifies its SHA-256, fetches the
+Pyright npm tarball, builds the tree-sitter grammar and (if Emacs is
+available) checks that the grammar loads.  Re-run it with ~--force~ to move
+to a newer Ruff/Pyright/grammar release.
 
 ** Re-fetching
 
@@ -27,7 +37,9 @@ Delete any subdir and re-download with the URLs above. The coding starter's
 detection is path-based (~file-executable-p~) so version changes within a
 subdir don't require starter edits. The java-debug JAR is matched by glob
 (~com.microsoft.java.debug.plugin-*.jar~) so dropping a newer one alongside
-is fine.
+is fine. For the Python entries, rerun ~../fetch-python-tools.sh --force~
+(rather than fetching them by hand); it also rebuilds and validates the
+tree-sitter grammar.
 
 For =exiftool=, the tarball extracts to =Image-ExifTool-<ver>/=; strip the top
 component so the layout is =exiftool/exiftool= + =exiftool/lib/= (the script
@@ -67,6 +79,8 @@ the script handles platform-specific launchers for the rest.
 | ~svn/~                    | Downloaded by ~setup-windows-tools.bat~ as SlikSVN ZIP (Slik-Subversion-1.14.5-x64.zip) | ~svn~ CLI version control           |
 | ~omnisharp/~              | Downloaded by ~setup-windows-tools.bat~ as ~omnisharp-win-x64.zip~                      | eglot (csharp-mode) alternative     |
 | ~exiftool/~               | Downloaded by ~setup-windows-tools.bat~ as ZIP                                          | Image metadata editing (~exiftool~) |
+| ~ruff/~                   | ~ruff.exe~ bundled by ~fetch-python-tools.sh~; also downloaded by the Windows scripts   | ~ruff check~, ~ruff format~, Flymake |
+| ~pyright/~                | Platform-independent npm package; copy the same directory and run with Node.js           | eglot (Python)                      |
 | ~npm/~                    | ~.tgz~ files are platform-independent                                                   | ~npm install -g~                    |
 
 Run the script from the extracted toolkit directory after ~setup.bat~:
@@ -139,5 +153,13 @@ loaded automatically when Jasspa ME starts from the deployed directory.
 ├── svn/bin/svn                                 ← svn CLI
 ├── omnisharp/omnisharp                         ← eglot (csharp-mode) alternative
 ├── exiftool/exiftool                           ← Image metadata editing
+├── ruff/ruff                                   ← `ruff format` / `ruff check`, Flymake backend
+├── ruff/ruff.exe                               ← same, Windows
+├── pyright/langserver.index.js                 ← eglot Python LSP (run with `node`)
+├── tree-sitter/libtree-sitter-python.so        ← python-ts-mode grammar
 └── kotlin-language-server/bin/kotlin-language-server ← eglot (kotlin-mode). Requires JRE.
 #+end_example
+
+On Windows the grammar would be ~tree-sitter/libtree-sitter-python.dll~.
+The Python grammar is optional: without it ~python-mode~ is used; Pyright
+and Ruff still work, only tree-sitter font-lock/indentation are lost.
