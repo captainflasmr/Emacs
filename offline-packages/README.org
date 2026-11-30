@@ -20,6 +20,7 @@ offline-packages/
 ├── build-toolkit.sh             ← step 2: assemble a deployable toolkit
 ├── fetch-source.sh              ← download GNU Emacs source into sources/
 ├── fetch-python-tools.sh        ← download Node/Ruff/Pyright + build Python grammar
+├── fetch-ada-tools.sh           ← download Ada Language Server
 ├── init.el.in                   ← template rendered per Emacs version
 ├── packages/
 │   ├── emacs-27.2.el            ← one package symbol per line + SOURCE_VERSION header
@@ -34,6 +35,7 @@ offline-packages/
 │   └── coding.el                ← language-agnostic coding companion
 ├── tools/                       ← drop zone for non-Emacs binaries (gitignored)
 │   ├── jdtls/…                  ← e.g. language servers, debug adapters
+│   ├── ada_language_server/     ← Ada LSP used by old-ada-mode + Eglot
 │   ├── node/                    ← bundled Node.js runtime for Pyright
 │   ├── ruff/                    ← Python formatter/linter/fixer
 │   ├── pyright/                 ← Python language server (JavaScript)
@@ -165,6 +167,44 @@ fall back to =dumb-jump= and =n= reports that the server cannot rename.  A
 project that wants a narrower Ruff rule set can add its own =pyproject.toml= /
 =ruff.toml=; both the CLI and Flymake pick it up automatically.
 
+* Ada tooling (old-ada-mode + ALS)
+
+Ada editing uses the vendored =old-ada-mode= under
+=local-packages/old-ada-mode/=, not the GNU ELPA =ada-mode= package.  The ELPA
+version needs the Wisi parser and a GNAT/Alire build, which is a poor fit for
+an air-gapped target.  =old-ada-mode= is self-contained and provides
+indentation, font-lock, imenu, the old GNAT project helpers and menus.
+
+For LSP, the toolkit can carry the Ada Language Server (ALS):
+
+#+begin_src sh
+./fetch-ada-tools.sh                 # Linux + Windows ALS
+./fetch-ada-tools.sh --no-windows    # Linux only
+./fetch-ada-tools.sh --force         # re-download
+#+end_src
+
+Output:
+
+#+begin_example
+tools/
+└── ada_language_server/
+    └── bin/
+        ├── ada_language_server      ← Linux x86_64
+        └── ada_language_server.exe  ← Windows x86_64
+#+end_example
+
+=build-toolkit.sh --tools= bundles it; =setup.sh= installs it under
+=~/.emacs.d/bin/=.  When the binary is present, =starters/coding.el= (and the
+live =init.el=) registers ALS for =ada-mode=, points Eglot at the nearest
+=.gpr= project file, and starts Eglot from =ada-mode-hook=.  If no =.gpr= is
+found, editing still works in =old-ada-mode=; ALS simply has less project
+information.
+
+ALS is a single dynamically linked binary and needs =libgmp=, =libm=,
+=libgcc_s= and =libc= on the target.  The debug symbol file shipped in the ALS
+release is skipped.  The old =ada-light-mode= snippet is not used; its only
+remnant is the commented =auto-mode-alist= example in the live init.
+
 * Starter init snippets
 
 Each =starters/emacs-<VER>.el=, if present, is bundled as =init-starter.el= at the root of the toolkit tarball, and =setup.sh= installs it to =~/.emacs.d/init-starter.el= on the target. It is /not/ auto-loaded — the rendered =init.el= copy-over is left untouched.
@@ -227,7 +267,7 @@ Blocks that need Emacs 29+ (eglot, =global-corfu-mode=) are guarded by =fboundp=
 
 * Tools drop-zone (non-Emacs binaries)
 
-=offline-packages/tools/= is a drop zone for /non-Emacs/ binaries shipped alongside the toolkit: language servers (JDTLS, csharp-ls, clangd, ada_language_server, Pyright), the Node.js runtime, formatters (Ruff), debug adapters (=netcoredbg=), formatters, and the Python tree-sitter grammar. The contents are not tracked in git (gitignored, with a =.gitkeep= for structure) because they're platform-specific and often large. =fetch-python-tools.sh= populates the Python entries.
+=offline-packages/tools/= is a drop zone for /non-Emacs/ binaries shipped alongside the toolkit: language servers (JDTLS, csharp-ls, clangd, ada_language_server, Pyright), the Node.js runtime, formatters (Ruff), debug adapters (=netcoredbg=), formatters, and the Python tree-sitter grammar. The contents are not tracked in git (gitignored, with a =.gitkeep= for structure) because they're platform-specific and often large. =fetch-python-tools.sh= populates the Python entries; =fetch-ada-tools.sh= populates ALS.
 
 Layout mirrors whatever you want under =~/.emacs.d/bin/= on the target:
 
@@ -394,11 +434,11 @@ Default compression is gzip. Pass =--xz= for =xz -9e= (extreme preset) for a sma
 | Emacs 27.2 (14 pkgs) | ~600 KB | ~700 KB | ~1–2 MB          | ~55–65 MB       |
 | Emacs 30.2 (28 pkgs) | ~1.7 MB | ~700 KB | ~2–3 MB          | ~55–65 MB       |
 
-The =tools/= drop-zone is /omitted by default/ (~25 MB uncompressed =jasspa-me= / =mg= / =exiftool= binaries, ~15–20 MB in the tarball); add =--tools= to include it. Node.js adds ~30 MB compressed (~122 MB on disk for the Linux binary) and ~30 MB compressed for the Windows binary, Ruff adds ~24 MB (Linux) or ~27 MB (Windows), Pyright ~34 MB, and the Python grammar ~0.5 MB. The PlantUML engine (=local-packages/ox-plantuml-gantt/plantuml.jar=, ~29 MB) is likewise omitted by default; add =--with-plantuml-jar= to bundle it.
+The =tools/= drop-zone is /omitted by default/ (~25 MB uncompressed =jasspa-me= / =mg= / =exiftool= binaries, ~15–20 MB in the tarball); add =--tools= to include it. ALS adds ~34 MB compressed (~105 MB on disk for the Linux binary) or ~32 MB for the Windows binary, Node.js adds ~30 MB compressed (~122 MB on disk for the Linux binary) and ~30 MB compressed for the Windows binary, Ruff adds ~24 MB (Linux) or ~27 MB (Windows), Pyright ~34 MB, and the Python grammar ~0.5 MB. The PlantUML engine (=local-packages/ox-plantuml-gantt/plantuml.jar=, ~29 MB) is likewise omitted by default; add =--with-plantuml-jar= to bundle it.
 
-** --tools (MicroEmacs, mg, exiftool, Node.js, Ruff, Pyright, tree-sitter)
+** --tools (MicroEmacs, mg, exiftool, ALS, Node.js, Ruff, Pyright, tree-sitter)
 
-The =tools/= drop-zone (currently =jasspa-me=, =mg=, =exiftool=, =node=, =ruff=, =pyright=, =tree-sitter=) is /omitted by default/ to keep the tarball lean (~25 MB uncompressed, plus ~85 MB for Node/Ruff/Pyright). Pass =--tools= to =create-install.sh= or =build-toolkit.sh= to include it:
+The =tools/= drop-zone (currently =jasspa-me=, =mg=, =exiftool=, =ada_language_server=, =node=, =ruff=, =pyright=, =tree-sitter=) is /omitted by default/ to keep the tarball lean (~25 MB uncompressed, plus ~120 MB for ALS/Node/Ruff/Pyright). Pass =--tools= to =create-install.sh= or =build-toolkit.sh= to include it:
 
 #+begin_src sh
 # Full toolkit including the standalone editor binaries + exiftool
@@ -537,6 +577,7 @@ Mirrors are version-locked. Don't build a mirror on Emacs 30 and deploy it to Em
 - =create-install.sh= — orchestrator
 - =build-mirror.sh= — per-version ELPA mirror builder
 - =build-toolkit.sh= — deployable toolkit assembler
+- =fetch-ada-tools.sh= — downloads ALS into =tools/ada_language_server/
 - =init.el.in= — init template (=@@PACKAGES@@=, =@@EMACS_VERSION@@=)
 - =packages/emacs-<VER>.el= — per-version package list
 - =Emacs-vanilla/scripts/build-emacs-versions.sh= — builds GNU Emacs from source

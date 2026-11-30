@@ -1278,6 +1278,47 @@ mu4e's own header-line content once the update is done."
    'eglot-workspace-configuration
    `((ada . (:projectFile ,(dired-get-filename))))))
 
+;;
+;; -> ada — old-ada-mode plus the Ada Language Server
+;;
+(let ((old-ada (seq-find
+                #'file-directory-p
+                (list (expand-file-name "local-packages/old-ada-mode"
+                                        user-emacs-directory)
+                      (expand-file-name
+                       "offline-packages/local-packages/old-ada-mode"
+                       user-emacs-directory)))))
+  (when old-ada
+    (add-to-list 'load-path old-ada)
+    (use-package ada-mode
+      :ensure nil
+      :mode ("\\.gpr\\'" "\\.ada\\'" "\\.ads\\'" "\\.adb\\'"))))
+
+(defun my/ada-find-gpr-file (&optional dir)
+  "Find the nearest .gpr file upward from DIR (defaults to `default-directory')."
+  (let* ((dir (or dir default-directory))
+         (root (locate-dominating-file
+                dir
+                (lambda (d) (car (directory-files d t "\\.gpr\\'"))))))
+    (when root
+      (car (directory-files root t "\\.gpr\\'")))))
+
+(defun my/ada-eglot-setup ()
+  "Point Eglot/ALS at the nearest .gpr project file."
+  (when-let ((gpr (my/ada-find-gpr-file)))
+    (setq-local eglot-workspace-configuration
+                `((ada . (:projectFile ,gpr))))))
+
+(with-eval-after-load 'eglot
+  (let ((als (expand-file-name
+              "bin/ada_language_server/bin/ada_language_server"
+              user-emacs-directory)))
+    (when (file-executable-p als)
+      (add-to-list 'eglot-server-programs
+                   `((ada-mode ada-ts-mode) . (,als)))
+      (add-hook 'ada-mode-hook #'my/ada-eglot-setup)
+      (add-hook 'ada-mode-hook #'eglot-ensure))))
+
 (setq-default eglot-workspace-configuration
               '((java . (:import (:gradle (:offline (:enabled t)
                                                     :checksums (:verify :json-false)

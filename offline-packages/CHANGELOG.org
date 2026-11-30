@@ -12,6 +12,17 @@ This document contains the release notes for offline-packages
 
 ** <2026-11-30>
 
+Add old-ada-mode + Ada Language Server support
+
+- =fetch-ada-tools.sh=: download the pinned ALS 2026.3.202607051 Linux and Windows releases, verify their SHA-256 checksums, drop the huge debug symbol file, and install only =ada_language_server= (=.exe=) under =tools/ada_language_server/bin/=.
+- =build-toolkit.sh=: add =ada_language_server= to the =--tools= drop-zone list.
+- =starters/coding.el=: when ALS is present, register it for =ada-mode=, add an =ada-mode-hook= that finds the nearest =.gpr= and sets Eglot's =:projectFile=, and start Eglot with =eglot-ensure=.  The existing vendored =old-ada-mode= remains the editing mode.
+- =my/ada-find-gpr-file=: return the =.gpr= file itself rather than its containing directory, so ALS receives the correct =:projectFile= path.
+- =init.el=: load the vendored =old-ada-mode= from either =local-packages/= location and wire the same ALS/Eglot setup.
+- =README.org= and =tools/README.org=: document the Ada stack, ALS fetch script, sizes and =libgmp= requirement.
+
+** <2026-11-30>
+
 Make ElDoc opt-in and toggleable in programming buffers
 
 - =starters/coding.el=: disable =global-eldoc-mode=, keep ElDoc off from =prog-mode-hook= and =eglot-managed-mode-hook=, and bind =C-h .= to =my/eldoc-toggle=.  Toggling on immediately creates and displays the ElDoc buffer, using a placeholder when there is no documentation at point, and sets a buffer-local flag so an explicit choice survives Eglot reconnects; toggling off clears it and closes the ElDoc documentation buffer and window.

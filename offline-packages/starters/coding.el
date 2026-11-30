@@ -594,7 +594,9 @@ used in the success message."
                             `(:initializationOptions (:bundles [,jdbg])))))))
       (when (file-executable-p als)
         (add-to-list 'eglot-server-programs
-                     `((ada-mode ada-ts-mode) . (,als))))
+                     `((ada-mode ada-ts-mode) . (,als)))
+        (add-hook 'ada-mode-hook #'my/ada-eglot-setup)
+        (add-hook 'ada-mode-hook #'eglot-ensure))
       (when (file-executable-p buf)
         (add-to-list 'eglot-server-programs
                      `(protobuf-mode . (,buf "lsp" "serve"))))
@@ -949,9 +951,18 @@ functions there can interfere with minibuffer completion."
 ;;
 (defun my/ada-find-gpr-file (&optional dir)
   "Find the nearest .gpr file upward from DIR (defaults to `default-directory')."
-  (let ((dir (or dir default-directory)))
-    (locate-dominating-file dir
-                            (lambda (d) (car (directory-files d t "\\.gpr\\'"))))))
+  (let* ((dir (or dir default-directory))
+         (root (locate-dominating-file
+                dir
+                (lambda (d) (car (directory-files d t "\\.gpr\\'"))))))
+    (when root
+      (car (directory-files root t "\\.gpr\\'")))))
+
+(defun my/ada-eglot-setup ()
+  "Point Eglot/ALS at the nearest .gpr project file."
+  (when-let ((gpr (my/ada-find-gpr-file)))
+    (setq-local eglot-workspace-configuration
+                `((ada . (:projectFile ,gpr))))))
 
 (defun my/ada-create-gpr (project-name &optional main-file)
   "Create PROJECT-NAME.gpr with an optional MAIN-FILE entry point."
