@@ -31,3 +31,9 @@
 !meal-data/**
 !bin/
 !bin/**
+
+# Python tools installed from offline-packages/fetch-python-tools.sh.
+# Large and rebuilt rather than versioned.
+bin/ruff/
+bin/pyright/
+bin/tree-sitter/

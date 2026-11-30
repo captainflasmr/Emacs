@@ -6,6 +6,10 @@ Keybindings that are either unbound or bound to rarely-used default commands.  G
 
 * Global Keys
 
+`C-t` is no longer spare: it is bound globally to `save-buffer` in
+Emacs-vanilla.  Mode-local bindings still win, so Dired's `C-t` thumbnail
+prefix is unchanged.
+
 ** M-<letter> — rarely-used defaults
 
 These are default Emacs bindings for commands most people seldom invoke:
@@ -34,7 +38,6 @@ None of these are currently bound:
 
 | Key   | Notes                               |
 |-------+-------------------------------------|
-| C-t   | freed for package use (dired C-t *) |
 | C-h h | explicitly unset (in Emacs-vanilla) |
 
 * Mode-local nil unbindings

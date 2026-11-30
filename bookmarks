@@ -2,12 +2,30 @@
 ;;; This format is meant to be slightly human-readable;
 ;;; nevertheless, you probably don't want to edit it.
 ;;; -*- End Of Bookmark File Format Version Stamp -*-
-(("advent-calendar--2026-fathers__work"
-  (filename . "~/Downloads/Projects/AdventCalendar/advent-calendar--2026-fathers__work/")
-  (front-context-string)
-  (rear-context-string . "09-11-16-45.jpg\n")
-  (position . 512)
-  (last-modified 1794042852950359729 . 1000000000))
+(("static"
+  (filename . "~/DCIM/content/static/")
+  (front-context-string . "photos\n  drwxr-x")
+  (rear-context-string . "18 Jan 20  2026 ")
+  (position . 804)
+  (last-modified 1795438891256201741 . 1000000000))
+("dired-video-thumbnail"
+ (filename . "~/source/repos/dired-video-thumbnail/")
+ (front-context-string . "CHANGELOG.org\n  ")
+ (rear-context-string . "2K Dec 15  2025 ")
+ (position . 155)
+ (last-modified 1795438789580436722 . 1000000000))
+("Pictures"
+ (filename . "~/Pictures/")
+ (front-context-string . "digikam4.db\n  -r")
+ (rear-context-string . "4K Nov 23 12:31 ")
+ (position . 129)
+ (last-modified 1795437110138835968 . 1000000000))
+("advent-calendar--2026-fathers__work"
+ (filename . "~/Downloads/Projects/AdventCalendar/advent-calendar--2026-fathers__work/")
+ (front-context-string)
+ (rear-context-string . "09-11-16-45.jpg\n")
+ (position . 512)
+ (last-modified 1794042852950359729 . 1000000000))
 ("advent-calendar--2026-bluey__kate"
  (filename . "~/Downloads/Projects/AdventCalendar/advent-calendar--2026-bluey__kate/")
  (front-context-string . "img\n  -rw-r--r--")
@@ -208,10 +226,10 @@
  (last-modified 27125 57540 94473 207000))
 ("org-capture-last-stored"
  (filename . "~/DCIM/content/aab--meds.org")
- (front-context-string . "** [2026-11-19 T")
- (rear-context-string . "\n* kate :kate:\n\n")
- (position . 652)
- (last-modified 1795092642540115355 . 1000000000))
+ (front-context-string . "** [2026-11-22 S")
+ (rear-context-string . " james :james:\n\n")
+ (position . 217)
+ (last-modified 1795358924842724380 . 1000000000))
 ("Emacs-DIYer"
  (filename . "~/.emacs.d/Emacs-DIYer/")
  (front-context-string . "CHANGELOG.org\n  ")
