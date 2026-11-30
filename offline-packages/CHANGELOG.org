@@ -12,6 +12,37 @@ This document contains the release notes for offline-packages
 
 ** <2026-11-30>
 
+Make ElDoc opt-in and toggleable in programming buffers
+
+- =starters/coding.el=: disable =global-eldoc-mode=, keep ElDoc off from =prog-mode-hook= and =eglot-managed-mode-hook=, and bind =C-h .= to =my/eldoc-toggle=.  Toggling on immediately creates and displays the ElDoc buffer, using a placeholder when there is no documentation at point, and sets a buffer-local flag so an explicit choice survives Eglot reconnects; toggling off clears it and closes the ElDoc documentation buffer and window.
+- =init.el=: mirror the same opt-in/toggle behavior and respect the flag in =my/python-setup=.
+- =README.org=: document that ElDoc is off by default, toggled per buffer with =C-h .=, and opens its window immediately when enabled.
+
+** <2026-11-30>
+
+Bundle Node.js for Pyright
+
+- =fetch-python-tools.sh=: download the pinned Node.js Linux and Windows binaries into =tools/node/=, verify their SHA-256 checksums against =SHASUMS256.txt=, and include them in the Python tools bundle.  =--node-version= pins the release; =--no-node= skips it.
+- =build-toolkit.sh=: include =node= in the =--tools= drop-zone list.
+- =starters/coding.el= and =starters/emacs-on-windows.el=: add =~/.emacs.d/bin/node= to =exec-path=/=PATH= and prefer the bundled =node= (or =node.exe=) when launching Pyright, falling back to a system Node.
+- =README.org= and =tools/README.org=: document the bundled runtime and updated Python tool sizes.
+
+** <2026-11-30>
+
+Move ElDoc out of the side window
+
+- =starters/coding.el= and the live top-level =init.el=: display Eldoc's documentation buffer in a regular window split to the right via =display-buffer-in-direction= instead of =display-buffer-in-side-window=.  This keeps ElDoc from competing with =diff-minimap='s right-hand sidebar.
+- =Emacs-vanilla/README.org= and =Emacs-vanilla/init.el=: changed the shared =*eldoc*= display rule to the same regular right-hand window.
+- =README.org=: documented the regular-window Eldoc placement.
+
+** <2026-11-30>
+
+Guard tree-sitter setup on Emacs builds without tree-sitter
+
+- =starters/coding.el=, =starters/emacs-on-windows.el=, and the live top-level =init.el=: only touch =treesit-extra-load-path= when it is bound, and only call =treesit-language-available-p= when it is defined.  Emacs builds compiled without tree-sitter still provide the =treesit= feature, but not these C definitions, so loading the coding starter previously failed with =Symbol's value as variable is void: treesit-extra-load-path=.
+
+** <2026-11-30>
+
 Enable diff-hl and automatic diff-minimap startup in the per-version starters
 
 - =starters/emacs-27.2.el=, =emacs-28.1.el=, =emacs-30.2.el=, and =emacs-31.1.el=: enable =diff-hl= with =global-diff-hl-mode=, =diff-hl-flydiff-mode=, and the TTY margin fallback.  Configure =diff-minimap= to use =diff-hl= as its backend, disable its duplicate fringe indicators, use the diff-hl palette, set the thin 2-column sidebar and outline viewport, and auto-start in =prog-mode-hook= and =org-mode-hook= through =diff-minimap-turn-on=.

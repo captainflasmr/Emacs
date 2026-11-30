@@ -121,6 +121,7 @@
             ,(concat bin "/omnisharp")
             ,(concat bin "/exiftool")
             ,(concat bin "/ruff")
+            ,(concat bin "/node")
             ,(concat bin "/jdtls/bin")
             ,(concat bin "/ImageMagick-7.1.2-27-portable-Q16-x64")
             ,(concat bin "/ffmpeg-7.1.1-essentials_build/bin")
@@ -168,7 +169,10 @@
 ;; and the fallback LSP.  The tree-sitter grammar is optional; without it .py
 ;; files stay in python-mode.
 (let* ((bin (expand-file-name "bin" user-emacs-directory))
-       (node (executable-find "node"))
+       (node (let ((bundled (expand-file-name "node/node.exe" bin)))
+               (if (file-executable-p bundled)
+                   bundled
+                 (executable-find "node"))))
        (pyright (expand-file-name "pyright/langserver.index.js" bin))
        (ruff (expand-file-name "ruff/ruff.exe" bin))
        (lsp (or (and node (file-readable-p pyright)
@@ -177,10 +181,12 @@
                      (list ruff "server"))))
        (ts-dir (expand-file-name "tree-sitter" bin)))
   (when (require 'treesit nil t)
-    (when (file-directory-p ts-dir)
+    (when (and (boundp 'treesit-extra-load-path)
+               (file-directory-p ts-dir))
       (add-to-list 'treesit-extra-load-path ts-dir))
     (when (and (fboundp 'python-ts-mode)
                (boundp 'major-mode-remap-alist)
+               (fboundp 'treesit-language-available-p)
                (treesit-language-available-p 'python))
       (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode))))
   (when lsp

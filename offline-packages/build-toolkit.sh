@@ -22,7 +22,7 @@
 #       --xz                Use xz -9e (.tar.xz) instead of gzip (.tar.gz).
 #                           Smaller output, needs more RAM for compression.
 #       --tools             Include tools/ drop-zone (jasspa-me, mg, exiftool,
-#                           ruff, pyright, tree-sitter).  Default: off — the
+#                           node, ruff, pyright, tree-sitter).  Default: off — the
 #                           toolkit is built without them and gets a plain
 #                           filename; with --tools the name gains a "-tools"
 #                           suffix.
@@ -326,12 +326,12 @@ if [[ -d "$DOCS_SRC" ]] \
     | tar -C "${STAGING}/docs" -xf -
 fi
 
-# --- Standalone tools (MicroEmacs, mg, exiftool, Ruff, Pyright, tree-sitter) ---
+# --- Standalone tools (MicroEmacs, mg, exiftool, Node.js, Ruff, Pyright, tree-sitter) ---
 # Optional — omitted by default to keep the tarball small. Pass --tools to
 # bundle them; setup.sh installs them to ~/.emacs.d/bin/ on the target so
 # they are always available from PATH (and treesit-extra-load-path).
 TOOLS_SRC="${SCRIPT_DIR}/tools"
-TOOLS_INCLUDE=(jasspa-me mg exiftool ruff pyright tree-sitter)
+TOOLS_INCLUDE=(jasspa-me mg exiftool node ruff pyright tree-sitter)
 if [[ "$INCLUDE_TOOLS" -eq 1 ]] && [[ -d "$TOOLS_SRC" ]]; then
   for tool in "${TOOLS_INCLUDE[@]}"; do
     if [[ -d "${TOOLS_SRC}/${tool}" ]] \
@@ -506,7 +506,7 @@ if [[ -d "${HERE}/docs" ]]; then
   cp -a "${HERE}/docs/." "${EMACS_D}/docs/"
 fi
 
-# Install standalone tools (MicroEmacs, mg) if bundled.
+# Install standalone tools (Node.js, Ruff, Pyright, tree-sitter, MicroEmacs, mg, exiftool) if bundled.
 if [[ -d "${HERE}/tools" ]]; then
   BIN_DIR="${EMACS_D}/bin"
   echo ">> Installing tools/ to ${BIN_DIR}"
@@ -693,7 +693,7 @@ if exist "%HERE%docs" (
   xcopy "%HERE%docs\." "%EMACS_D%\docs\" /E /I /H /Y >nul
 )
 
-:: Install standalone tools (MicroEmacs, mg) if bundled.
+:: Install standalone tools (Node.js, Ruff, Pyright, tree-sitter, MicroEmacs, mg, exiftool) if bundled.
 if exist "%HERE%tools" (
   set "BIN_DIR=%EMACS_D%\bin"
   echo ^>^> Installing tools to !BIN_DIR!
@@ -1052,7 +1052,7 @@ fi
   fi
   if [[ -d "${STAGING}/tools" ]]; then
     _t_size="$(du -sh "${STAGING}/tools" | cut -f1)"
-    echo "Tools:         ${_t_size} bundled under tools/ (--tools, MicroEmacs, mg, exiftool)"
+    echo "Tools:         ${_t_size} bundled under tools/ (--tools, Node.js, Ruff, Pyright, tree-sitter, MicroEmacs, mg, exiftool)"
   else
     echo "Tools:         none bundled (pass --tools to include)"
   fi

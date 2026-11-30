@@ -23,8 +23,9 @@
 #       --out-dir DIR      Passed through to build-toolkit.sh
 #       --with-source VER  Bundle GNU Emacs source tarball; "auto" reads
 #                          sources/LATEST_STABLE. Default: no source bundled.
-#       --tools            Passed through: bundle tools/ drop-zone (jasspa-me,
-#                          mg, exiftool) in the toolkit. Default: off.
+#       --tools            Passed through: bundle tools/ drop-zone (Node.js,
+#                          Ruff, Pyright, tree-sitter, jasspa-me, mg,
+#                          exiftool) in the toolkit. Default: off.
 #       --with-plantuml-jar
 #                          Passed through: bundle the ~29 MB PlantUML jar from
 #                          local-packages/ox-plantuml-gantt/. Default: off.

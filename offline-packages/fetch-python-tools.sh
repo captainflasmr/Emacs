@@ -1,25 +1,27 @@
 #!/usr/bin/env bash
 # fetch-python-tools.sh — populate tools/ with the Python editing stack.
 #
-# Downloads Ruff (formatter/linter and fallback language server) for Linux and
-# Windows, Pyright (the full Python language server used by eglot), and builds
-# the tree-sitter Python grammar for python-ts-mode on this machine.  The
-# resulting tools/ tree is picked up by build-toolkit.sh --tools and installed
-# under ~/.emacs.d/bin/ on the target.
+# Downloads Ruff (formatter/linter and fallback language server), Node.js, and
+# Pyright (the full Python language server used by eglot) for Linux and
+# Windows, and builds the tree-sitter Python grammar for python-ts-mode on this
+# machine.  The resulting tools/ tree is picked up by build-toolkit.sh --tools
+# and installed under ~/.emacs.d/bin/ on the target.
 #
 # Usage: ./fetch-python-tools.sh [options]
 #   --version VER        Ruff release to fetch (default: 0.17.6)
 #   --pyright-version V  Pyright npm version to fetch (default: 1.1.414)
-#   --no-windows         Skip the Windows ruff.exe
+#   --node-version V     Node.js release to fetch (default: 24.22.3)
+#   --no-windows         Skip the Windows ruff.exe and node.exe
+#   --no-node            Skip Node.js (target must provide it for Pyright)
 #   --no-pyright         Skip Pyright
 #   --no-tree-sitter     Skip the tree-sitter Python grammar
 #   --force              Re-download/re-build even when the output exists
 #   -h, --help           Show this help
 #
 # Requirements: curl, tar; cc (for the grammar), optionally emacs (to verify
-# the grammar loads) and node (to verify Pyright).  Run this on the online
-# build machine, not the target.  Pyright itself is pure JavaScript; the
-# offline target only needs Node.js, not npm.
+# the grammar loads).  Run this on the online build machine, not the target.
+# Pyright itself is pure JavaScript; the bundled Node.js means the offline
+# target does not need Node.js or npm installed.
 
 set -euo pipefail
 
@@ -27,7 +29,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLS_DIR="${SCRIPT_DIR}/tools"
 RUFF_VERSION="0.17.6"
 PYRIGHT_VERSION="1.1.414"
+NODE_VERSION="24.22.3"
 WINDOWS=1
+NODE=1
 PYRIGHT=1
 TREE_SITTER=1
 FORCE=0
@@ -44,7 +48,9 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --version)         RUFF_VERSION="$2"; shift 2 ;;
     --pyright-version) PYRIGHT_VERSION="$2"; shift 2 ;;
+    --node-version)    NODE_VERSION="$2"; shift 2 ;;
     --no-windows)      WINDOWS=0; shift ;;
+    --no-node)         NODE=0; shift ;;
     --no-pyright)      PYRIGHT=0; shift ;;
     --no-tree-sitter)  TREE_SITTER=0; shift ;;
     --force)          FORCE=1; shift ;;
@@ -127,6 +133,72 @@ install_ruff_windows() {
   echo ">> Installed tools/ruff/ruff.exe"
 }
 
+# --- Node.js: Linux x86_64 ---------------------------------------------
+install_node_linux() {
+  local dir="${TOOLS_DIR}/node"
+  local out="${dir}/node"
+  if [[ -x "$out" && "$FORCE" -eq 0 ]]; then
+    echo ">> tools/node/node already present (use --force to replace)"
+    return 0
+  fi
+
+  local base="https://nodejs.org/dist/v${NODE_VERSION}"
+  local asset="node-v${NODE_VERSION}-linux-x64.tar.xz"
+  local sums="${TMP}/node-SHASUMS256.txt"
+  download "${base}/${asset}" "${TMP}/${asset}"
+  download "${base}/SHASUMS256.txt" "$sums"
+  grep -E "[[:space:]]${asset}$" "$sums" > "${TMP}/node-${asset}.sha256"
+  [[ -s "${TMP}/node-${asset}.sha256" ]] \
+    || { echo "!! ${asset} missing from Node.js SHASUMS256.txt" >&2; exit 1; }
+  verify_sha256 "${TMP}/${asset}" "${TMP}/node-${asset}.sha256"
+
+  local unpack="${TMP}/node-linux"
+  mkdir -p "$unpack"
+  tar -xJf "${TMP}/${asset}" -C "$unpack"
+  local bin
+  bin="$(find "$unpack" -type f -path '*/bin/node' -print -quit)"
+  [[ -n "$bin" ]] || { echo "!! node binary not found in ${asset}" >&2; exit 1; }
+
+  mkdir -p "$dir"
+  install -m 0755 "$bin" "$out"
+  local lic
+  lic="$(find "$unpack" -maxdepth 2 -type f -name LICENSE -print -quit)"
+  [[ -n "$lic" ]] && install -m 0644 "$lic" "${dir}/LICENSE"
+  echo ">> Installed tools/node/node ($("$out" --version))"
+}
+
+# --- Node.js: Windows x86_64 --------------------------------------------
+install_node_windows() {
+  local dir="${TOOLS_DIR}/node"
+  local out="${dir}/node.exe"
+  if [[ -f "$out" && "$FORCE" -eq 0 ]]; then
+    echo ">> tools/node/node.exe already present (use --force to replace)"
+    return 0
+  fi
+
+  local base="https://nodejs.org/dist/v${NODE_VERSION}"
+  local asset="node-v${NODE_VERSION}-win-x64.zip"
+  local sums="${TMP}/node-SHASUMS256.txt"
+  download "${base}/${asset}" "${TMP}/${asset}"
+  [[ -f "$sums" ]] || download "${base}/SHASUMS256.txt" "$sums"
+  grep -E "[[:space:]]${asset}$" "$sums" > "${TMP}/node-${asset}.sha256"
+  [[ -s "${TMP}/node-${asset}.sha256" ]] \
+    || { echo "!! ${asset} missing from Node.js SHASUMS256.txt" >&2; exit 1; }
+  verify_sha256 "${TMP}/${asset}" "${TMP}/node-${asset}.sha256"
+
+  local unpack="${TMP}/node-win"
+  mkdir -p "$unpack"
+  unzip -q "${TMP}/${asset}" -d "$unpack" 2>/dev/null \
+    || tar -xf "${TMP}/${asset}" -C "$unpack"
+  local bin
+  bin="$(find "$unpack" -type f -name node.exe -print -quit)"
+  [[ -n "$bin" ]] || { echo "!! node.exe not found in ${asset}" >&2; exit 1; }
+
+  mkdir -p "$dir"
+  install -m 0644 "$bin" "$out"
+  echo ">> Installed tools/node/node.exe"
+}
+
 # --- Pyright: platform-independent npm package --------------------------
 install_pyright() {
   local dir="${TOOLS_DIR}/pyright"
@@ -145,7 +217,10 @@ install_pyright() {
   tar -xzf "${TMP}/${asset}" -C "$dir" --strip-components=1
   [[ -f "$out" ]] || { echo "!! pyright langserver.index.js not found" >&2; exit 1; }
 
-  if command -v node >/dev/null 2>&1; then
+  local node_bin="${TOOLS_DIR}/node/node"
+  if [[ -x "$node_bin" ]]; then
+    echo ">> Installed tools/pyright ($("$node_bin" "${dir}/index.js" --version))"
+  elif command -v node >/dev/null 2>&1; then
     echo ">> Installed tools/pyright ($(node "${dir}/index.js" --version))"
   else
     echo ">> Installed tools/pyright (Node.js not available to verify)"
@@ -200,10 +275,13 @@ install_tree_sitter() {
 mkdir -p "$TOOLS_DIR"
 install_ruff_linux
 [[ "$WINDOWS" -eq 1 ]] && install_ruff_windows
+[[ "$NODE" -eq 1 ]] && install_node_linux
+[[ "$WINDOWS" -eq 1 && "$NODE" -eq 1 ]] && install_node_windows
 [[ "$PYRIGHT" -eq 1 ]] && install_pyright
 [[ "$TREE_SITTER" -eq 1 ]] && install_tree_sitter
 
 echo
 echo ">> Python tools ready under ${TOOLS_DIR}:"
-find "${TOOLS_DIR}/ruff" "${TOOLS_DIR}/pyright" "${TOOLS_DIR}/tree-sitter" \
+find "${TOOLS_DIR}/node" "${TOOLS_DIR}/ruff" "${TOOLS_DIR}/pyright" \
+  "${TOOLS_DIR}/tree-sitter" \
   -maxdepth 1 -type f -printf '   %p (%s bytes)\n' 2>/dev/null || true

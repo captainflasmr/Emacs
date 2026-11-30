@@ -68,7 +68,7 @@
     (dolist (sub '("exiftool" "jdtls/bin" "netcoredbg"
                    "ada_language_server/bin" "buf/bin"
                    "kotlin-language-server/bin" "csharp-ls" "omnisharp"
-                   "ruff"))
+                   "ruff" "node"))
       (let ((p (expand-file-name sub bin)))
         (when (file-directory-p p)
           (setenv "PATH" (concat p path-separator (getenv "PATH")))
@@ -80,8 +80,10 @@
 ;; Pyright supplies completion, definitions, references, rename, document
 ;; symbols and type diagnostics through eglot.  Ruff remains the formatter,
 ;; linter and fast fixer through its CLI, and contributes Flymake diagnostics
-;; alongside Pyright.  Both are installed under ~/.emacs.d/bin/; system-wide
-;; `pyright-langserver' and `ruff' on PATH work too.  If Pyright is absent,
+;; alongside Pyright.  Node.js, Pyright and Ruff are installed under
+;; ~/.emacs.d/bin/; system-wide `node', `pyright-langserver' and `ruff' on
+;; PATH work too.  The bundled Node.js is preferred, so the target does not
+;; need Node installed.  If Pyright is absent,
 ;; eglot falls back to `ruff server', which covers diagnostics, formatting
 ;; and code actions but not navigation/completion.
 ;;
@@ -89,12 +91,14 @@
 ;; Put the bundled grammar where treesit can find it and prefer
 ;; python-ts-mode only when the grammar actually loads.
 (when (require 'treesit nil t)
-  (dolist (dir (list (expand-file-name "tree-sitter" user-emacs-directory)
-                     (expand-file-name "bin/tree-sitter" user-emacs-directory)))
-    (when (file-directory-p dir)
-      (add-to-list 'treesit-extra-load-path dir)))
+  (when (boundp 'treesit-extra-load-path)
+    (dolist (dir (list (expand-file-name "tree-sitter" user-emacs-directory)
+                       (expand-file-name "bin/tree-sitter" user-emacs-directory)))
+      (when (file-directory-p dir)
+        (add-to-list 'treesit-extra-load-path dir))))
   (when (and (fboundp 'python-ts-mode)
              (boundp 'major-mode-remap-alist)
+             (fboundp 'treesit-language-available-p)
              (treesit-language-available-p 'python))
     (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode))))
 
@@ -110,10 +114,16 @@
 (defun my/python-pyright-command ()
   "Return the Pyright language-server command, or nil.
 Prefers the bundled npm package under ~/.emacs.d/bin/pyright/,
+using the bundled Node.js under ~/.emacs.d/bin/node/ when present,
 then a system pyright-langserver."
   (let* ((bin (expand-file-name "bin" user-emacs-directory))
          (bundled (expand-file-name "pyright/langserver.index.js" bin))
-         (node (executable-find "node")))
+         (bundled-node
+          (expand-file-name
+           (if (eq system-type 'windows-nt) "node/node.exe" "node/node")
+           bin))
+         (node (cond ((file-executable-p bundled-node) bundled-node)
+                     ((executable-find "node")))))
     (cond ((and node (file-readable-p bundled))
            (list node bundled "--stdio"))
           ((executable-find "pyright-langserver")
@@ -711,23 +721,99 @@ used in the success message."
   (define-key magit-status-mode-map (kbd "C-w") nil))
 
 ;;
-;; -> eldoc — documentation in a right-hand side window only
+;; -> eldoc — documentation in a regular right-hand window
 ;;
-;; ElDoc displays exclusively in the right-hand side buffer; the echo area
-;; is not used for documentation.  The buffer opens automatically when
+;; ElDoc displays in a normal window split to the right of the current
+;; window; the echo area is not used for documentation.  A regular window
+;; is used instead of a side window so ElDoc does not compete with
+;; diff-minimap's right-hand sidebar.  The buffer opens automatically when
 ;; documentation is available and keeps updating as point moves.
 ;;
 (add-to-list 'display-buffer-alist
              '("\\` ?\\*eldoc.*\\*\\'"
-               (display-buffer-in-side-window)
-               (side . right)
-               (slot . 0)
+               (display-buffer-in-direction)
+               (direction . right)
                (window-width . 0.35)
                (preserve-size . (t . nil))
                (inhibit-same-window . t)))
 
-(defun my/eldoc-display-in-side-buffer (docs _interactive)
-  "Display ElDoc DOCS in the right-hand side buffer.
+(require 'eldoc)
+(global-eldoc-mode -1)
+
+(defvar-local my/eldoc-explicitly-enabled nil
+  "Non-nil when ElDoc was enabled manually in this buffer.")
+
+(defun my/eldoc-show-buffer ()
+  "Ensure the ElDoc documentation buffer is visible."
+  (let ((buffer (if (and (boundp 'eldoc--doc-buffer)
+                         (buffer-live-p eldoc--doc-buffer))
+                    eldoc--doc-buffer
+                  (setq eldoc--doc-buffer
+                        (get-buffer-create " *eldoc*")))))
+    (with-current-buffer buffer
+      (unless (derived-mode-p 'special-mode)
+        (special-mode))
+      (when (= (point-min) (point-max))
+        (let ((inhibit-read-only t))
+          (insert "No documentation at point.")
+          (goto-char (point-min)))))
+    (display-buffer buffer)))
+
+(defun my/eldoc-enable ()
+  "Turn on `eldoc-mode' in the current buffer.
+Also make sure the ElDoc window is visible immediately."
+  (interactive)
+  (setq my/eldoc-explicitly-enabled t)
+  (eldoc-mode 1)
+  (when (fboundp 'eldoc-print-current-symbol-info)
+    (condition-case nil
+        (eldoc-print-current-symbol-info t)
+      (error nil)))
+  (my/eldoc-show-buffer))
+
+(defun my/eldoc-close-buffer ()
+  "Close ElDoc's documentation buffer and its window."
+  (when (and (boundp 'eldoc--doc-buffer)
+             (buffer-live-p eldoc--doc-buffer))
+    (let ((buffer eldoc--doc-buffer))
+      (dolist (window (get-buffer-window-list buffer nil t))
+        (when (window-live-p window)
+          (condition-case nil
+              (delete-window window)
+            (error (quit-window nil window)))))
+      (when (buffer-live-p buffer)
+        (kill-buffer buffer))
+      (setq eldoc--doc-buffer nil))))
+
+(defun my/eldoc-toggle ()
+  "Toggle `eldoc-mode' in the current buffer.
+Enabling this way opts the buffer in, so Eglot and
+`prog-mode-hook' leave it enabled.  Toggling off also closes
+ElDoc's documentation buffer and window."
+  (interactive)
+  (if (bound-and-true-p eldoc-mode)
+      (progn
+        (setq my/eldoc-explicitly-enabled nil)
+        (eldoc-mode -1)
+        (my/eldoc-close-buffer)
+        (message "ElDoc disabled"))
+    (my/eldoc-enable)
+    (message "ElDoc enabled")))
+
+(global-set-key (kbd "C-h .") #'my/eldoc-toggle)
+
+(defun my/eldoc-keep-off ()
+  "Keep ElDoc disabled unless it was enabled explicitly.
+Used from `prog-mode-hook' and `eglot-managed-mode-hook'."
+  (unless my/eldoc-explicitly-enabled
+    (when (bound-and-true-p eldoc-mode)
+      (eldoc-mode -1))))
+
+(add-hook 'prog-mode-hook #'my/eldoc-keep-off)
+(add-hook 'eglot-managed-mode-hook #'my/eldoc-keep-off)
+
+(defun my/eldoc-display-in-right-buffer (docs _interactive)
+  "Display ElDoc DOCS in a regular window on the right.
 Do not rearrange windows while the minibuffer is active."
   (eldoc-display-in-buffer
    docs (not (or (active-minibuffer-window) (minibufferp)))))
@@ -760,7 +846,7 @@ functions there can interfere with minibuffer completion."
   :config
   (when (and (boundp 'eldoc-display-functions)
              (fboundp 'eldoc-display-in-buffer))
-    (setq eldoc-display-functions '(my/eldoc-display-in-side-buffer))))
+    (setq eldoc-display-functions '(my/eldoc-display-in-right-buffer))))
 
 ;;
 ;; -> corfu — in-buffer completion UI. Manual trigger keeps the echo area
