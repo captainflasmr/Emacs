@@ -1828,14 +1828,6 @@ used in the success message."
                  :hostName "localhost"
                  :port 5005)))
 
-;; (use-package diff-hl
-;;   :ensure t
-;;   :config
-;;   (global-diff-hl-mode 1)
-;;   (diff-hl-flydiff-mode 1)
-;;   (unless (display-graphic-p)
-;;     (diff-hl-margin-mode 1)))
-
 (use-package protobuf-mode
   :mode "\\.proto\\'")
 
@@ -1934,36 +1926,52 @@ used in the success message."
     (transmute-setup-thumbnail-keys)))
 
 ;;
-;; -> diff-minimap — minimap sidebar showing diff regions
+;; -> diff-hl + diff-minimap — VC diff indicators and minimap
 ;;
+;; diff-hl supplies the fringe indicators and the VC backends (Git, SVN,
+;; Mercurial, Bazaar); diff-minimap draws the sidebar from its overlays.
 ;; Toggle with `C-z m' (see `my-win-keymap' below), not `C-x v m':
 ;; that is stock `vc-merge' and prompts for a branch merge in VC buffers.
-;; With the minimap open, every hunk is shown inline; edits update the diff
-;; live (reverting text to HEAD clears it) and `M-n'/`M-p' (also `M-F5'/
-;; `M-S-F5', `C-x v ]'/`C-x v [') step between hunks.  `C-c r' reverts the
-;; hunk at point in place (no vc-diff needed), and `C-x u' undoes it.  Old
-;; lines are virtual, new lines are real text; use `C-x o' to switch windows
-;; (it skips the minimap).  `C-z m' closes the shared sidebar but clears
-;; inlines only in the current buffer; other buffers keep theirs.  `C-c e'/
-;; `C-c E' toggle one/all inline hunks, leaving `C-c p'/`C-c P' free for
-;; major modes (Org uses `C-c P' for org-slides-start).  The sidebar only
+;; `F7'/`Shift-F7' and `M-n'/`M-p' (also `M-F5'/`M-S-F5') step between
+;; hunks from diff-minimap; diff-hl keeps its own C-x v hunk navigation.
+;; Inline previews are off by default; `C-c e' toggles an inline hunk in
+;; Git buffers or shows diff-hl's hunk popup in SVN/other VC buffers.
+;; `C-c E' toggles all inline hunks (Git only).  `C-c r' reverts the hunk
+;; at point in place (Git only); `C-x u' undoes it.  The sidebar only
 ;; appears for files with local changes.
 ;;
-(add-to-list 'load-path "~/.emacs.d/offline-packages/local-packages/diff-minimap")
-(autoload 'diff-minimap-toggle "diff-minimap" nil t)
+(use-package diff-hl
+  :ensure t
+  :config
+  (global-diff-hl-mode 1)
+  (diff-hl-flydiff-mode 1)
+  (unless (display-graphic-p)
+    (diff-hl-margin-mode 1)))
 
-;; (setq diff-minimap-viewport-style 'edge-bar)
-;; (setq diff-minimap-viewport-style 'stipple)
-;; (setq diff-minimap-viewport-style 'filled)
-;; (setq diff-minimap-viewport-style 'outline)
-
-;; (setq diff-minimap-stipple-pattern 'dots-sparse)
-;; (setq diff-minimap-colour-source 'diff-hl)
-;; (setq diff-minimap-font-scale 0.2)
-;; (setq diff-minimap-diff-backend 'vc)
-;; Let the minimap keep M-n/M-p for hunk navigation in file buffers.
-(add-to-list 'my/window-nav-passthrough-minor-modes 'diff-minimap-mode)
-;; (add-hook 'ediff-startup-hook #'diff-minimap-ediff-setup)
+(use-package diff-minimap
+  :load-path "~/.emacs.d/offline-packages/local-packages/diff-minimap"
+  :commands (diff-minimap-toggle diff-minimap-mode diff-minimap-turn-on)
+  :init
+  ;; Start the minimap automatically in programming and Org buffers.
+  (add-hook 'prog-mode-hook #'diff-minimap-turn-on)
+  (add-hook 'org-mode-hook #'diff-minimap-turn-on)
+  ;; Use diff-hl for every VC backend it supports (Git, SVN, Mercurial,
+  ;; Bazaar); set this to 'vc to use the standalone git backend instead.
+  (setq diff-minimap-diff-backend 'diff-hl)
+  ;; diff-hl already draws fringe indicators; avoid drawing a second set.
+  (setq diff-minimap-fringe-indicators nil)
+  ;; Match the minimap rows to diff-hl's fringe colours.
+  (setq diff-minimap-diff-hl-colours t)
+  ;; Thin sidebar.
+  (setq diff-minimap-width 2)
+  ;; Let the minimap keep M-n/M-p for hunk navigation in file buffers.
+  (add-to-list 'my/window-nav-passthrough-minor-modes 'diff-minimap-mode)
+  ;; (add-hook 'ediff-startup-hook #'diff-minimap-ediff-setup)
+  ;;
+  ;; Optional appearance settings:
+  ;; (setq diff-minimap-stipple-pattern 'dots-sparse)
+  ;; (setq diff-minimap-font-scale 0.2)
+  )
 
 
 ;;
