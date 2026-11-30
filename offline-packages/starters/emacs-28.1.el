@@ -338,17 +338,35 @@
   (setq ollama-buddy-max-history-length 999))
 
 ;;
-;; -> diff-minimap — minimap sidebar showing diff-hl regions
+;; -> diff-hl + diff-minimap — VC diff indicators and minimap
 ;;
-;; Toggle with `C-z m' (see `my-win-keymap' below).  It lets `M-n'/`M-p'
-;; keep their hunk-navigation meaning in file buffers.
+;; diff-hl supplies the fringe indicators and the VC backends (Git, SVN,
+;; Mercurial, Bazaar); diff-minimap draws the sidebar from its overlays.
+;; Toggle with `C-z m' (see `my-win-keymap' below).  `F7'/`Shift-F7' and
+;; `M-n'/`M-p' step between hunks.  diff-minimap also starts automatically
+;; in programming and Org buffers.
 ;;
+(use-package diff-hl
+  :if (locate-library "diff-hl")
+  :config
+  (global-diff-hl-mode 1)
+  (diff-hl-flydiff-mode 1)
+  (unless (display-graphic-p)
+    (diff-hl-margin-mode 1)))
+
 (use-package diff-minimap
   :ensure nil
   :demand t
   :bind (:map my-win-keymap
               ("m" . diff-minimap-toggle))
   :init
+  (add-hook 'prog-mode-hook #'diff-minimap-turn-on)
+  (add-hook 'org-mode-hook #'diff-minimap-turn-on)
+  (setq diff-minimap-diff-backend 'diff-hl)
+  (setq diff-minimap-fringe-indicators nil)
+  (setq diff-minimap-diff-hl-colours t)
+  (setq diff-minimap-width 2)
+  (setq diff-minimap-viewport-style 'outline)
   (add-to-list 'my/window-nav-passthrough-minor-modes 'diff-minimap-mode))
 
 ;;
