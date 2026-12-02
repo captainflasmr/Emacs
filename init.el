@@ -1631,6 +1631,112 @@ used in the success message."
              (if command (mapconcat #'identity command " ") "missing")
              (if server "connected" "not connected"))))
 
+(defun my/xref-backend-name ()
+  "Return the active xref backend symbol for the current buffer."
+  (when (fboundp 'xref-find-backend)
+    (condition-case nil
+        (xref-find-backend)
+      (error nil))))
+
+(defun my/eglot-capability (capability)
+  "Return non-nil when the current Eglot server supports CAPABILITY."
+  (and (fboundp 'eglot-current-server)
+       (eglot-current-server)
+       (fboundp 'eglot-server-capable)
+       (condition-case nil
+           (and (eglot-server-capable capability) t)
+         (error nil))))
+
+(defun my/eglot-status ()
+  "Display a detailed Eglot/xref report for the current buffer."
+  (interactive)
+  (let* ((file (or buffer-file-name "(no file)"))
+         (mode major-mode)
+         (project (or (my/python-project-root) default-directory))
+         (server (and (fboundp 'eglot-current-server)
+                      (eglot-current-server)))
+         (managed (and (fboundp 'eglot-managed-p)
+                       (eglot-managed-p)))
+         (command (and server
+                       (fboundp 'jsonrpc--process)
+                       (ignore-errors
+                         (process-command (jsonrpc--process server)))))
+         (events (and server
+                      (fboundp 'jsonrpc-events-buffer)
+                      (ignore-errors (jsonrpc-events-buffer server))))
+         (stderr (and server
+                      (fboundp 'jsonrpc-stderr-buffer)
+                      (ignore-errors (jsonrpc-stderr-buffer server))))
+         (backend (my/xref-backend-name))
+         (xref-functions (and (boundp 'xref-backend-functions)
+                              xref-backend-functions))
+         (capacities (mapcar (lambda (cap)
+                               (cons cap (my/eglot-capability cap)))
+                             '(:definitionProvider :declarationProvider
+                               :typeDefinitionProvider :implementationProvider
+                               :referencesProvider :renameProvider
+                               :documentSymbolProvider :workspaceSymbolProvider
+                               :hoverProvider :completionProvider
+                               :codeActionProvider :documentFormattingProvider))))
+    (with-current-buffer (get-buffer-create "*Eglot status*")
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (insert "Eglot / xref status\n===================\n\n")
+        (insert (format "Buffer:        %s\n" file))
+        (insert (format "Major mode:    %s\n" mode))
+        (insert (format "Project:       %s\n" project))
+        (insert (format "Eglot managed: %s\n" (if managed "yes" "no")))
+        (insert (format "Server:        %s\n"
+                        (if server
+                            (if (fboundp 'eglot--server-name)
+                                (eglot--server-name server)
+                              "connected")
+                          "none")))
+        (insert (format "Command:       %s\n"
+                        (if command (mapconcat #'identity command " ") "(none)")))
+        (insert (format "Events buffer: %s\n"
+                        (if events (buffer-name events) "(none)")))
+        (insert (format "Stderr buffer: %s\n"
+                        (if stderr (buffer-name stderr) "(none)")))
+        (insert "\nServer capabilities (xref-relevant)\n")
+        (insert "-----------------------------------\n")
+        (dolist (cell capacities)
+          (insert (format "  %-30s %s\n" (car cell)
+                          (if (cdr cell) "yes" "no"))))
+        (insert "\nXref\n----\n")
+        (insert (format "  active backend:           %s\n" (or backend "none")))
+        (insert (format "  xref-backend-functions:   %S\n" xref-functions))
+        (insert (format "  Python LSP command:       %S\n"
+                        (ignore-errors (my/python-lsp-command))))
+        (insert (format "  Eglot events buffer size: %S\n"
+                        (and (boundp 'eglot-events-buffer-config)
+                             (plist-get eglot-events-buffer-config :size))))
+        (goto-char (point-min))
+        (special-mode))
+      (display-buffer (current-buffer)))))
+
+(defun my/eglot-mode-line ()
+  "Return a compact Eglot/xref indicator for the mode line."
+  (when (or (derived-mode-p 'python-mode 'python-ts-mode)
+            (and (fboundp 'eglot-managed-p) (eglot-managed-p)))
+    (let* ((server (and (fboundp 'eglot-current-server)
+                        (eglot-current-server)))
+           (managed (and (fboundp 'eglot-managed-p) (eglot-managed-p)))
+           (backend (or (my/xref-backend-name) "none"))
+           (state (cond ((not (fboundp 'eglot-ensure)) "?")
+                        (server "on")
+                        (managed "..")
+                        (t "off"))))
+      (propertize (format " [E:%s X:%s] " state backend)
+                  'face (if server 'success 'warning)
+                  'help-echo (format "Eglot %s; xref backend %s"
+                                     (cond (server "connected")
+                                           (managed "starting")
+                                           (t "not connected"))
+                                     backend)))))
+
+(add-to-list 'mode-line-misc-info '(:eval (my/eglot-mode-line)) t)
+
 (defun my/python-setup ()
   "Set up a Python buffer: virtualenv, Pyright/Ruff and key bindings."
   (unless my/eldoc-explicitly-enabled
@@ -1824,7 +1930,7 @@ used in the success message."
    ["Environment / LSP"
     ("v" "Set virtualenv…"      my/python-set-virtualenv)
     ("V" "Unset virtualenv"     my/python-unset-virtualenv)
-    ("l" "LSP status"           my/python-lsp-status)
+    ("l" "LSP / xref status"    my/eglot-status)
     ("L" "Restart LSP"          my/python-restart-lsp)]])
 
 (add-hook 'python-mode-hook #'my/python-setup)
