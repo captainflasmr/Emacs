@@ -10,6 +10,19 @@ This document contains the release notes for offline-packages
 
 * Versions
 
+** <2026-12-02>
+
+Python/Eglot fixes for Emacs 27.2 through 31.1
+
+- =packages/emacs-27.2.el=, =emacs-28.1.el=, =emacs-28.2.el=: add =eglot=.  Eglot is built in on Emacs 29+, but the stock SLES 15 SP4 Emacs is 27.2, where the coding starter previously skipped every Eglot form because the package was absent.  Eglot 1.26 still supports Emacs 26.3 and drives the bundled Pyright correctly; its dependencies (=eldoc=, =flymake=, =project=, =xref=, =jsonrpc=, =seq=, =external-completion=, =refactor=) are installed from the mirror with it.
+- =starters/coding.el= and the live top-level =init.el=: when a Python buffer has no Eglot, or neither Pyright nor Ruff can be found, show a one-time warning naming the missing piece instead of silently not starting a server.  Add =my/python-lsp-status= (C-c p l) to print the selected server command and the connection state.
+- =starters/coding.el=: guard the =outline-indent= transient menu with =(require 'transient nil t)= and only bind =C-c o= when the menu exists.  A 27.2/28.x mirror without =magit= (which provides =transient=) previously aborted the rest of the coding starter with =Cannot open load file: transient=; the =C-c C-f=/=C-i= fold keys still load.
+- =starters/coding.el=: keep a 1,000,000-character Eglot events buffer instead of setting =:size 0= (which disables it).  The old default hid the last JSON-RPC messages whenever a language server exited during startup, making =M-x eglot-events-buffer= useless for diagnosing a server that dies immediately.
+- =starters/coding.el=: replace the Ruff Flymake backend's obsolete =:error= and =:interrupt= reports with =:panic :explanation=.  Emacs 31 rejects the old actions with =Expected report, but got unknown key :error= and disables the backend; the new form works on Emacs 27 through 31.
+- =starters/coding.el= and the live top-level =init.el=: advise =eglot-register-capability= so a failed dynamic =workspace/didChangeWatchedFiles= registration does not kill the server.  On VMware shared folders (=/mnt/hgfs=), NFS and very large trees, Eglot cannot create the file watches and replies to Pyright's =client/registerCapability= with =Internal error=; Pyright 1.1.414 treats that LSP error as fatal and exits with code 1.  The advice warns, reports success, and keeps Pyright running without file-watch notifications.
+- =README.org=: document that Eglot is installed from the 27.2/28.x mirrors, that Emacs 29+ already provides it, and how to inspect the Python LSP state.  Add the 27.2-to-31.1 upgrade path: rebuild with =create-install.sh 31.1 --tools= rather than reusing the 27.2 =init.el=/mirror, whose older ELPA Eldoc/Flymake/Project/Xref/Jsonrpc packages can shadow Emacs 31.1's built-ins.
+- =docs/troubleshooting-python-eglot.org=: add a copyable, checkbox-driven checklist for diagnosing Python/Eglot failures on a target: environment capture, starter loading, stale ELPA audit, bundled Node/Pyright/Ruff checks, Eglot events/stderr capture, a minimal =emacs -Q= test, a failure-to-fix table, and the exact diagnostics to send if the server still exits.
+
 ** <2026-11-30>
 
 Add old-ada-mode + Ada Language Server support

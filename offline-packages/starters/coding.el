@@ -6,7 +6,8 @@
 ;; Optional, not auto-loaded. To try it, append to ~/.emacs.d/init.el:
 ;;   (load (expand-file-name "init-starter-coding" user-emacs-directory) t t)
 ;;
-;; Built-in stack targeted: eglot (29+), eldoc, xref, project.el.  The flymake
+;; Built-in stack targeted: eglot (built in on 29+, installed from the
+;; mirror on 27.2/28.x), eldoc, xref, project.el.  The flymake
 ;; block is kept commented out as an opt-in example, like indent guides.
 ;; External packages from the mirror: corfu, dape, cmake-mode, typescript-mode,
 ;; protobuf-mode, kotlin-mode, powershell.  The diff-hl and
@@ -242,7 +243,7 @@ grep/ripgrep backend instead."
         (delete-process old)))
     (if (not ruff)
         (progn
-          (funcall report-fn :error "Ruff is not installed")
+          (funcall report-fn :panic :explanation "Ruff is not installed")
           (kill-buffer out)
           (kill-buffer err))
       (let ((proc (make-process
@@ -277,7 +278,9 @@ grep/ripgrep backend instead."
                                      (funcall report-fn
                                               (my/python-ruff-flymake-diagnostics
                                                diagnostics source)))
-                                 (funcall report-fn :interrupt))))
+                                 (funcall report-fn
+                                          :panic :explanation
+                                          "Source buffer is gone"))))
                          (when (buffer-live-p out) (kill-buffer out))
                          (when (buffer-live-p err) (kill-buffer err))))))))
         (if (process-live-p proc)
@@ -288,7 +291,7 @@ grep/ripgrep backend instead."
                (with-current-buffer source
                  (buffer-substring-no-properties (point-min) (point-max))))
               (process-send-eof proc))
-          (funcall report-fn :error "Could not start Ruff")
+          (funcall report-fn :panic :explanation "Could not start Ruff")
           (kill-buffer out)
           (kill-buffer err))))))
 
@@ -337,6 +340,26 @@ used in the success message."
               (user-error "Ruff failed (exit %s)" status)))
         (kill-buffer out)))))
 
+(defvar my/python-lsp-warned nil
+  "Non-nil once the missing-Python-LSP warning has been shown.")
+
+(defun my/python-lsp-warn (text)
+  "Show TEXT about the Python LSP once per Emacs session."
+  (unless my/python-lsp-warned
+    (setq my/python-lsp-warned t)
+    (display-warning 'my/python text :warning)))
+
+(defun my/python-lsp-status ()
+  "Report the Python language-server setup for the current buffer."
+  (interactive)
+  (let ((command (my/python-lsp-command))
+        (server (and (fboundp 'eglot-current-server)
+                     (eglot-current-server))))
+    (message "Python LSP: eglot=%s command=%s server=%s"
+             (if (fboundp 'eglot-ensure) "available" "missing")
+             (if command (mapconcat #'identity command " ") "missing")
+             (if server "connected" "not connected"))))
+
 (defun my/python-setup ()
   "Set up a Python buffer: virtualenv, Pyright/Ruff and key bindings."
   (when (boundp 'python-shell-virtualenv-root)
@@ -356,9 +379,18 @@ used in the success message."
     (when (fboundp 'flymake-mode)
       (flymake-mode 1)
       (when (fboundp 'flymake-start) (flymake-start))))
-  (when (and (fboundp 'eglot-ensure)
-             (my/python-lsp-command))
-    (eglot-ensure)))
+  (cond
+   ((not (fboundp 'eglot-ensure))
+    (my/python-lsp-warn
+     (concat "Python LSP unavailable: Eglot is not installed.  "
+             "Install the `eglot' package (in the 27.2/28.x mirrors) "
+             "or upgrade to Emacs 29+.")))
+   ((not (my/python-lsp-command))
+    (my/python-lsp-warn
+     (concat "Python LSP unavailable: no Pyright or Ruff executable "
+             "was found.  Install the toolkit with --tools, or put "
+             "node/pyright/ruff on PATH.")))
+   (t (eglot-ensure))))
 
 (defun my/python-eglot-managed ()
   "Keep the Ruff Flymake backend after Eglot installs its own."
@@ -524,6 +556,7 @@ used in the success message."
      ["Environment / LSP"
       ("v" "Set virtualenv…"      my/python-set-virtualenv)
       ("V" "Unset virtualenv"     my/python-unset-virtualenv)
+      ("l" "LSP status"           my/python-lsp-status)
       ("L" "Restart LSP"          my/python-restart-lsp)]]))
 
 (defvar my/python-tools-map
@@ -535,6 +568,8 @@ used in the success message."
     (define-key map (kbd "r") #'my/python-run-buffer)
     (define-key map (kbd "t") #'my/python-run-tests)
     (define-key map (kbd "s") #'run-python)
+    (define-key map (kbd "l") #'my/python-lsp-status)
+    (define-key map (kbd "L") #'my/python-restart-lsp)
     map)
   "Fallback keymap for Python buffers when transient is unavailable.")
 
@@ -559,8 +594,24 @@ used in the success message."
 (setq read-process-output-max (* 1024 1024))      ; 1 MB, up from 4 KB default
 
 ;;
-;; -> eglot — built-in LSP client since Emacs 29.1
+;; -> eglot — built-in LSP client on Emacs 29.1+, package on 27.2/28.x
 ;;
+(defun my/eglot-ignore-file-watch-errors (orig server method id &rest params)
+  "Ignore file-watch registration failures.
+On VMware shared folders, NFS and very large trees Emacs may be unable
+to set up the dynamic `workspace/didChangeWatchedFiles' registration.
+Pyright treats the resulting LSP error as fatal and exits with code 1.
+Catch the error, warn once, and report success so the server keeps
+running without file-watch notifications."
+  (if (eq method 'workspace/didChangeWatchedFiles)
+      (condition-case err
+          (apply orig server method id params)
+        (error
+         (eglot--warn "Ignoring file-watch registration failure: %s"
+                      (error-message-string err))
+         nil))
+    (apply orig server method id params)))
+
 (when (fboundp 'eglot-ensure)
   (use-package eglot
     :hook ((c-mode          . eglot-ensure)
@@ -623,13 +674,16 @@ used in the success message."
         (when server
           (add-to-list 'eglot-server-programs
                        `((python-mode python-ts-mode) . ,server)))))
-    ;; Quieter, less chatty shutdown in batch/smoke tests.
+    (advice-add 'eglot-register-capability :around
+                #'my/eglot-ignore-file-watch-errors)
     (setq eglot-autoshutdown t
           eglot-sync-connect 0)
+    ;; Keep a bounded JSON-RPC history.  A zero-size events buffer hides the
+    ;; last messages from a server that exits during startup.
     (cond ((boundp 'eglot-events-buffer-config)         ; Emacs 30+ / eglot 1.16+
-           (setq eglot-events-buffer-config '(:size 0 :format full)))
+           (setq eglot-events-buffer-config '(:size 1000000 :format full)))
           ((boundp 'eglot-events-buffer-size)           ; Emacs 29.x
-           (setq eglot-events-buffer-size 0)))))
+           (setq eglot-events-buffer-size 1000000)))))
 
 ;;
 ;; -> dumb-jump — grep/ripgrep-based xref backend used as a fallback when
@@ -1461,38 +1515,40 @@ available everywhere for an outline-based index."
   (add-hook 'imenu-after-jump-hook #'my/outline-imenu-reveal-heading)
   (add-hook 'outline-indent-minor-mode-hook #'my/outline-imenu-setup)
 
-  (require 'transient)
-
-  (transient-define-prefix outline-indent-transient ()
-    "Outline / outline-indent folding, navigation, and structure commands."
-    :transient-non-suffix #'transient--do-stay
-    [["Fold at point"
-      ("TAB" "Toggle level"         outline-indent-toggle-level-at-point)
-      ("o"   "Toggle recursive"     my/outline-toggle-recursive)
-      ("h"   "Close fold"           outline-indent-close-fold)
-      ("s"   "Show subtree"         outline-show-subtree)]
-     ["Whole buffer"
-      ("a"   "Open all folds"       outline-indent-open-folds)
-      ("m"   "Close all folds"      outline-indent-close-folds)
-      ("l"   "Hide to N levels"     my/outline-hide-sublevels-prompt)
-      ("k"   "Isolate (hide other)" outline-hide-other)]
-     ["Navigate"
-      ("n"   "Next heading"         outline-next-visible-heading)
-      ("p"   "Prev heading"         outline-previous-visible-heading)
-      ("f"   "Fwd same level"       outline-indent-forward-same-level)
-      ("b"   "Back same level"      outline-indent-backward-same-level)
-      ("u"   "Up heading"           outline-up-heading)
-      ("i"   "Jump to section"      my/outline-imenu)]
-     ["Structure / Isolate"
-      (">"   "Shift right"          outline-indent-shift-right)
-      ("<"   "Shift left"           outline-indent-shift-left)
-      ("v"   "Select block"         outline-indent-select)
-      ("N"   "Narrow to block"      outline-indent-narrow)
-      ("w"   "Widen"                widen)]
-     ])
+  ;; `transient' is only needed for the menu; 27.2/28.x mirrors without
+  ;; magit may not carry it.  Keep the plain fold/navigation bindings.
+  (when (require 'transient nil t)
+    (transient-define-prefix outline-indent-transient ()
+      "Outline / outline-indent folding, navigation, and structure commands."
+      :transient-non-suffix #'transient--do-stay
+      [["Fold at point"
+        ("TAB" "Toggle level"         outline-indent-toggle-level-at-point)
+        ("o"   "Toggle recursive"     my/outline-toggle-recursive)
+        ("h"   "Close fold"           outline-indent-close-fold)
+        ("s"   "Show subtree"         outline-show-subtree)]
+       ["Whole buffer"
+        ("a"   "Open all folds"       outline-indent-open-folds)
+        ("m"   "Close all folds"      outline-indent-close-folds)
+        ("l"   "Hide to N levels"     my/outline-hide-sublevels-prompt)
+        ("k"   "Isolate (hide other)" outline-hide-other)]
+       ["Navigate"
+        ("n"   "Next heading"         outline-next-visible-heading)
+        ("p"   "Prev heading"         outline-previous-visible-heading)
+        ("f"   "Fwd same level"       outline-indent-forward-same-level)
+        ("b"   "Back same level"      outline-indent-backward-same-level)
+        ("u"   "Up heading"           outline-up-heading)
+        ("i"   "Jump to section"      my/outline-imenu)]
+       ["Structure / Isolate"
+        (">"   "Shift right"          outline-indent-shift-right)
+        ("<"   "Shift left"           outline-indent-shift-left)
+        ("v"   "Select block"         outline-indent-select)
+        ("N"   "Narrow to block"      outline-indent-narrow)
+        ("w"   "Widen"                widen)]
+       ]))
 
   (with-eval-after-load 'outline-indent
-    (define-key outline-indent-minor-mode-map (kbd "C-c o") #'outline-indent-transient)
+    (when (fboundp 'outline-indent-transient)
+      (define-key outline-indent-minor-mode-map (kbd "C-c o") #'outline-indent-transient))
     ;; Global fold/unfold across every outline-indent buffer (web-mode muscle memory).
     (define-key outline-indent-minor-mode-map (kbd "C-c C-f") #'outline-cycle)
     ;; TAB (C-i in GUI) toggles fold at point, same as C-c C-f.

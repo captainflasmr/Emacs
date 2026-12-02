@@ -259,7 +259,9 @@ Adding a starter for a new version: drop =starters/emacs-<VER>.el= next to =init
 (load (expand-file-name "init-starter-coding" user-emacs-directory) t t)
 #+end_src
 
-Blocks that need Emacs 29+ (eglot, =global-corfu-mode=) are guarded by =fboundp= checks, so loading under 27.2/28.x is a no-op for those features rather than an error. The JDTLS entry looks for =~/.emacs.d/bin/jdtls/bin/jdtls= — populate =tools/= (see below) to wire it up.
+Blocks that need Emacs 29+ (=global-corfu-mode= and the tree-sitter helpers) are guarded by =fboundp= checks, so loading under 27.2/28.x is a no-op for those features rather than an error. Eglot runs on 27.2/28.x too: it is installed from the offline mirror (it is in the =packages/emacs-27.2.el=, =emacs-28.1.el= and =emacs-28.2.el= lists) and the coding starter then drives the bundled Pyright or the Ruff server fallback. On Emacs 29+ Eglot is built in; do not install the ELPA =eglot= package over it. Use =C-c p l= in a Python buffer to print the selected command and connection state; a missing Eglot or missing Pyright/Ruff now produces a one-time warning instead of failing silently. Eglot keeps a bounded 1 MB events buffer, so =M-x eglot-events-buffer= shows the last JSON-RPC traffic when a server exits during startup. Failed dynamic =workspace/didChangeWatchedFiles= registrations are also ignored with a warning: on VMware shared folders (=/mnt/hgfs=), NFS and very large trees, Eglot cannot create the watches and Pyright treats the rejection as fatal, exiting with code 1. The JDTLS entry looks for =~/.emacs.d/bin/jdtls/bin/jdtls= — populate =tools/= (see below) to wire it up.
+
+When upgrading a target across major Emacs versions (for example the stock SLES 15 SP4 Emacs 27.2 to a self-built Emacs 31.1), rebuild and reinstall the toolkit for the new version with =./create-install.sh 31.1 --tools= instead of reusing the old =init.el= and ELPA mirror. Emacs 31.1 ships its own Eglot and newer Eldoc/Flymake/Project/Xref/Jsonrpc versions; a stale 27.2 =~/.emacs.d/elpa/= can shadow those built-ins and make Eglot misbehave. =setup.sh= moves the old =elpa/= into =~/.emacs.d/.backups/<STAMP>/= during a fresh install.
 
 ** Bundled top-level init
 
@@ -289,6 +291,8 @@ Add =~/.emacs.d/bin= to =PATH=, or reference binaries by absolute path from your
 =offline-packages/docs/= ships reference material (cheat sheets, coding guides) so an offline target has the same docs the online machine has. Gitignored like =tools/= / =local-packages/=. =build-toolkit.sh= bundles it; =setup.sh= installs to =~/.emacs.d/docs/=. Nothing is loaded from it automatically — it's purely reading material.
 
 The upstream =setting-up-emacs-for-coding= guide lives here by convention; see =docs/setting-up-emacs-for-coding/README.org= for the stack the coding companion starter implements.
+
+=docs/troubleshooting-python-eglot.org= is a step-by-step checklist for Python/Eglot problems on offline targets: confirming the coding starter is loaded, spotting stale 27.2 ELPA packages on Emacs 29+, checking the bundled Node/Pyright/Ruff, capturing the Eglot events and stderr buffers, and running a minimal =emacs -Q= test.
 
 * Building a mirror (step 1)
 

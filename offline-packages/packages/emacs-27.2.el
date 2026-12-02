@@ -11,6 +11,10 @@ csv-mode
 diff-hl
 doom-themes
 dumb-jump
+;; Eglot is built in on Emacs 29+, but the stock SLES 15 SP4 Emacs is
+;; 27.2.  Install it from the mirror so the coding starter can drive the
+;; bundled Pyright (or the Ruff server fallback).
+eglot
 gnuplot
 gruvbox-theme
 highlight-indent-guides

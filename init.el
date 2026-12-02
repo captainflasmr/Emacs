@@ -1226,10 +1226,27 @@ mu4e's own header-line content once the update is done."
   :load-path "/home/jdyer/.emacs.d/offline-packages/local-packages/qemu-manager"
   :bind ("C-c q" . qemu-manager-list))
 
+(defun my/eglot-ignore-file-watch-errors (orig server method id &rest params)
+  "Ignore file-watch registration failures.
+On VMware shared folders, NFS and very large trees Emacs may be unable
+to set up the dynamic `workspace/didChangeWatchedFiles' registration.
+Pyright treats the resulting LSP error as fatal and exits with code 1.
+Catch the error, warn, and report success so the server keeps running."
+  (if (eq method 'workspace/didChangeWatchedFiles)
+      (condition-case err
+          (apply orig server method id params)
+        (error
+         (eglot--warn "Ignoring file-watch registration failure: %s"
+                      (error-message-string err))
+         nil))
+    (apply orig server method id params)))
+
 (use-package eglot
   :ensure t
   :hook (nxml-mode . eglot-ensure)
   :config
+  (advice-add 'eglot-register-capability :around
+              #'my/eglot-ignore-file-watch-errors)
   (add-to-list 'eglot-server-programs
                `(java-mode . ("/home/jdyer/.emacs.d/bin/jdtls/bin/jdtls"
                               :initializationOptions
@@ -1594,6 +1611,26 @@ used in the success message."
               (user-error "Ruff failed (exit %s)" status)))
         (kill-buffer out)))))
 
+(defvar my/python-lsp-warned nil
+  "Non-nil once the missing-Python-LSP warning has been shown.")
+
+(defun my/python-lsp-warn (text)
+  "Show TEXT about the Python LSP once per Emacs session."
+  (unless my/python-lsp-warned
+    (setq my/python-lsp-warned t)
+    (display-warning 'my/python text :warning)))
+
+(defun my/python-lsp-status ()
+  "Report the Python language-server setup for the current buffer."
+  (interactive)
+  (let ((command (my/python-lsp-command))
+        (server (and (fboundp 'eglot-current-server)
+                     (eglot-current-server))))
+    (message "Python LSP: eglot=%s command=%s server=%s"
+             (if (fboundp 'eglot-ensure) "available" "missing")
+             (if command (mapconcat #'identity command " ") "missing")
+             (if server "connected" "not connected"))))
+
 (defun my/python-setup ()
   "Set up a Python buffer: virtualenv, Pyright/Ruff and key bindings."
   (unless my/eldoc-explicitly-enabled
@@ -1615,9 +1652,17 @@ used in the success message."
     (when (fboundp 'flymake-mode)
       (flymake-mode 1)
       (when (fboundp 'flymake-start) (flymake-start))))
-  (when (and (fboundp 'eglot-ensure)
-             (my/python-lsp-command))
-    (eglot-ensure)))
+  (cond
+   ((not (fboundp 'eglot-ensure))
+    (my/python-lsp-warn
+     (concat "Python LSP unavailable: Eglot is not installed.  "
+             "Install the `eglot' package or upgrade to Emacs 29+.")))
+   ((not (my/python-lsp-command))
+    (my/python-lsp-warn
+     (concat "Python LSP unavailable: no Pyright or Ruff executable "
+             "was found.  Put node/pyright/ruff on PATH or configure "
+             "`my/python-lsp-command' for this host.")))
+   (t (eglot-ensure))))
 
 (defun my/python-eglot-managed ()
   "Keep the Ruff Flymake backend after Eglot installs its own."
@@ -1779,6 +1824,7 @@ used in the success message."
    ["Environment / LSP"
     ("v" "Set virtualenv…"      my/python-set-virtualenv)
     ("V" "Unset virtualenv"     my/python-unset-virtualenv)
+    ("l" "LSP status"           my/python-lsp-status)
     ("L" "Restart LSP"          my/python-restart-lsp)]])
 
 (add-hook 'python-mode-hook #'my/python-setup)
