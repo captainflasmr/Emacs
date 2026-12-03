@@ -774,6 +774,64 @@ functions there can interfere with minibuffer completion."
         ("C-t k" . dired-image-thumbnail-kill-all-subdirs)))  ; k for kill
 
 ;;
+;; -> doc-view-follow — page-aware follow mode for PDFs
+;;
+;; Built-in `follow-mode' only scrolls text; doc-view stores each window's
+;; page in a per-window overlay, so follow-mode cannot keep pages paired.
+;; Let doc-view-follow handle document buffers, including M-x follow-mode.
+;;
+(require 'seq)
+
+(defvar doc-view-follow-mode)
+(defvar doc-view-follow--sync-in-progress)
+
+(declare-function doc-view-follow-get-page "doc-view-follow" (mode))
+(declare-function doc-view-follow-get-page-count "doc-view-follow" (mode))
+(declare-function doc-view-follow-set-page "doc-view-follow" (page mode))
+(declare-function follow-all-followers "follow" (&optional win))
+
+(defun my/doc-view-follow--sync-pages (&rest _)
+  "Synchronize document pages, stopping at the last page.
+This replaces `doc-view-follow-sync-pages' from doc-view-follow 0.3.2.
+That function clamps each window's page independently, which repeats the
+final page in every window at the end of a document.  Clamping the first
+page in the chain instead keeps the final page in the last window and
+makes forward navigation stop there."
+  (when (and doc-view-follow-mode (not doc-view-follow--sync-in-progress))
+    (let ((doc-view-follow--sync-in-progress t)
+          (windows (follow-all-followers)))
+      (when (> (length windows) 1)
+        (let* ((selected (selected-window))
+               (selected-page (doc-view-follow-get-page major-mode))
+               (idx (or (seq-position windows selected) 0))
+               (last (- (doc-view-follow-get-page-count major-mode)
+                        (1- (length windows))))
+               (page (max 1 (min (- selected-page idx) last))))
+          (dolist (win windows)
+            (unless (and (eq win selected) (= page selected-page))
+              (with-selected-window win
+                (doc-view-follow-set-page page major-mode)))
+            (setq page (1+ page))))))))
+
+(defun my/doc-view-follow-fix-enable ()
+  "Make `doc-view-follow' stop at the final page.
+Installs `my/doc-view-follow--sync-pages' as an override for
+`doc-view-follow-sync-pages'.  Call after loading doc-view-follow; it is
+safe to call more than once."
+  (unless (advice-member-p #'my/doc-view-follow--sync-pages
+                           'doc-view-follow-sync-pages)
+    (advice-add 'doc-view-follow-sync-pages :override
+                #'my/doc-view-follow--sync-pages)))
+
+(use-package doc-view-follow
+  :if (version<= "29.1" emacs-version)
+  :config
+  (setopt doc-view-follow-hijack t)
+  (global-doc-view-follow-mode 1)
+  ;; 0.3.2 repeats the final page in every window at the end of a document.
+  (my/doc-view-follow-fix-enable))
+
+;;
 ;; -> mu4e
 ;;
 (add-to-list 'load-path "/usr/share/emacs/site-lisp/mu4e")
