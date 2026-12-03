@@ -306,9 +306,55 @@
 ;; (doc-view-mode / pdf-view-mode). Split the window and both panes navigate
 ;; in lockstep — handy for a side-by-side "book view".
 ;;
+(require 'seq)
+
+(defvar doc-view-follow-mode)
+(defvar doc-view-follow--sync-in-progress)
+
+(declare-function doc-view-follow-get-page "doc-view-follow" (mode))
+(declare-function doc-view-follow-get-page-count "doc-view-follow" (mode))
+(declare-function doc-view-follow-set-page "doc-view-follow" (page mode))
+(declare-function follow-all-followers "follow" (&optional win))
+
+(defun my/doc-view-follow--sync-pages (&rest _)
+  "Synchronize document pages, stopping at the last page.
+This replaces `doc-view-follow-sync-pages' from doc-view-follow 0.3.2.
+That function clamps each window's page independently, which repeats the
+final page in every window at the end of a document.  Clamping the first
+page in the chain instead keeps the final page in the last window and
+makes forward navigation stop there."
+  (when (and doc-view-follow-mode (not doc-view-follow--sync-in-progress))
+    (let ((doc-view-follow--sync-in-progress t)
+          (windows (follow-all-followers)))
+      (when (> (length windows) 1)
+        (let* ((selected (selected-window))
+               (selected-page (doc-view-follow-get-page major-mode))
+               (idx (or (seq-position windows selected) 0))
+               (last (- (doc-view-follow-get-page-count major-mode)
+                        (1- (length windows))))
+               (page (max 1 (min (- selected-page idx) last))))
+          (dolist (win windows)
+            (unless (and (eq win selected) (= page selected-page))
+              (with-selected-window win
+                (doc-view-follow-set-page page major-mode)))
+            (setq page (1+ page))))))))
+
+(defun my/doc-view-follow-fix-enable ()
+  "Make `doc-view-follow' stop at the final page.
+Installs `my/doc-view-follow--sync-pages' as an override for
+`doc-view-follow-sync-pages'.  Call after loading doc-view-follow; it is
+safe to call more than once."
+  (unless (advice-member-p #'my/doc-view-follow--sync-pages
+                           'doc-view-follow-sync-pages)
+    (advice-add 'doc-view-follow-sync-pages :override
+                #'my/doc-view-follow--sync-pages)))
+
 (use-package doc-view-follow
   :if (locate-library "doc-view-follow")
-  :config (global-doc-view-follow-mode 1))
+  :config
+  (setopt doc-view-follow-hijack t)
+  (global-doc-view-follow-mode 1)
+  (my/doc-view-follow-fix-enable))
 
 
 ;;

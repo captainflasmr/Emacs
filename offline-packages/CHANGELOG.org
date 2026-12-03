@@ -10,6 +10,13 @@ This document contains the release notes for offline-packages
 
 * Versions
 
+** <2026-12-03>
+
+Fix doc-view-follow at the end of a document
+
+- =init.el= (live config): added =my/doc-view-follow--sync-pages= and =my/doc-view-follow-fix-enable=.  =doc-view-follow= 0.3.2 clamps each window's page independently, so navigating to the end of a PDF repeats the final page in every follow window.  The replacement clamps the first page in the window chain instead, keeping the last page in the last window and stopping forward navigation there.  Also enable =doc-view-follow= globally and set =doc-view-follow-hijack= so =M-x follow-mode= delegates to =doc-view-follow-mode= in document buffers.
+- =starters/emacs-30.2.el=, =emacs-31.1.el=: same self-contained fix, hijack setting and global mode.  The 27.2/28.1 starters are unchanged because =doc-view-follow= requires Emacs 29.1.
+
 ** <2026-12-02>
 
 Python/Eglot fixes for Emacs 27.2 through 31.1
