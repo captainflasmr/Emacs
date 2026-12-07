@@ -881,6 +881,10 @@ running without file-watch notifications."
         '((untracked . show)
           (stashes . hide)))
   (setq magit-diff-refine-hunk 'all)
+  ;; Magit's M-n/M-p are section/hunk movement.  Magit modes derive from
+  ;; `magit-mode', not `diff-mode', so make the global window bindings
+  ;; stand aside in every Magit buffer.
+  (add-to-list 'my/window-nav-passthrough-modes 'magit-mode)
   (define-key magit-status-mode-map (kbd "C-w") nil))
 
 ;;

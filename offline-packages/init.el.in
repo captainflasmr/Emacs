@@ -37,6 +37,8 @@
   (define-key my-win-keymap (kbd "o") #'my/center-buffer-mode)
   (define-key my-win-keymap (kbd "r") #'my/rainbow-mode)
   (global-set-key (kbd "C-c f") #'my/find-file)
+  (when (fboundp 'my/find-file-locate)
+    (global-set-key (kbd "C-c L") #'my/find-file-locate))
   (global-set-key (kbd "C-c g") #'my/grep)
   (define-key my-overrides-mode-map (kbd "M-/") #'my/quick-window-jump)
   (define-key my-jump-keymap (kbd "y")
