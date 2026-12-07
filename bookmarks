@@ -147,11 +147,11 @@
  (position . 520)
  (last-modified 27164 26270 605464 758000))
 ("emeld"
- (filename . "~/.emacs.d/offline-packages/local-packages/emeld/")
+ (filename . "~/source/repos/emeld/")
  (front-context-string)
  (rear-context-string . "1K May 21 12:28 ")
  (position . 471)
- (last-modified 27150 64673 39653 834000))
+ (last-modified 1796629969617454663 . 1000000000))
 ("mild"
  (filename . "~/.emacs.d/offline-packages/local-packages/mild/")
  (front-context-string . "mild.el\n  -rw-r-")
