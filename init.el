@@ -16,6 +16,7 @@
 (define-key my-win-keymap (kbd "o") #'my/center-buffer-mode)
 (define-key my-win-keymap (kbd "r") #'my/rainbow-mode)
 (global-set-key (kbd "C-c f") #'my/find-file)
+(global-set-key (kbd "C-c L") #'my/find-file-locate)
 (global-set-key (kbd "C-c g") #'my/grep)
 (define-key my-overrides-mode-map (kbd "M-/") #'my/quick-window-jump)
 (define-key my-jump-keymap (kbd "y")
@@ -1125,6 +1126,10 @@ mu4e's own header-line content once the update is done."
         '((untracked . show)
           (stashes . hide)))
   (setq magit-diff-refine-hunk 'all)
+  ;; Magit's M-n/M-p are section/hunk movement.  Magit modes derive from
+  ;; `magit-mode', not `diff-mode', so make the global window bindings
+  ;; stand aside in every Magit buffer.
+  (add-to-list 'my/window-nav-passthrough-modes 'magit-mode)
   (define-key magit-status-mode-map (kbd "C-w") nil))
 
 (custom-set-variables
