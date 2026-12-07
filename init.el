@@ -19,7 +19,7 @@
 (global-set-key (kbd "C-c g") #'my/grep)
 (define-key my-overrides-mode-map (kbd "M-/") #'my/quick-window-jump)
 (define-key my-jump-keymap (kbd "y")
-  (lambda () (interactive) (find-file "~/.emacs.d/Emacs-DIYer")))
+            (lambda () (interactive) (find-file "~/.emacs.d/Emacs-DIYer")))
 ;; M-l l opens ~/.emacs.d/notes at the end.  For another base notes file,
 ;; bind a lambda like this (or set `my/notes-file'):
 ;; (define-key my-jump-keymap (kbd "L")
@@ -533,7 +533,7 @@ functions there can interfere with minibuffer completion."
    '(("katherine\\|james\\|kate" "prs") ("carpet" "hse") ("railw\\|railway\\|train" "trn") ("paypal" "pay") ("electric\\|energy\\|water" "utl") ("racing" "bet") ("pension" "pen") ("savings\\|saver" "sav") ("uber" "txi") ("magazine\\|news" "rdg") ("claude\\|reddit\\|mobile\\|backmarket\\|openai\\|web" "web") ("notemachine\\|withdrawal" "atm") ("finance" "fin") ("youtube\\|netflix" "str") ("card" "crd") ("top-up\\|phone" "phn") ("amaz\\|amz" "amz") ("pets\\|pet" "pet") ("dentist" "dnt") ("residential\\|rent\\|mortgage" "hse") ("lidl" "fod") ("co\\-op" "fod") ("deliveroo\\|just.*eat" "fod") ("PIPINGROCK" "shp") ("ebay\\|apple\\|itunes" "shp") ("law" "law") ("anyvan" "hmv") ("CHANNEL-4" "str") ("GOOGLE-\\*Google-Play" "web") ("NOW-" "str") ("SALISBURY-CAFE-LOCAL" "fod") ("SAVE-THE-PENNIES" "sav") ("SOUTHAMPTON-GENERAL" "fod") ("TO-Evie" "sav") ("WH-Smith-Princess-Anne" "fod") ("SP-WAXMELTSBYNIC" "shp") ("THORTFUL" "shp") ("SCOTTISH-WIDOWS" "pen") ("WM-MORRISONS" "fod") ("H3G-REFERENCE" "phn") ("DOMINO" "fod") ("Prime-Video" "str") ("PRIVILEGE" "utl") ("PCC-COLLECTION" "utl") ("MORRISON" "fod") ("BT-GROUP" "web") ("ANTHROPIC" "web") ("INSURE" "utl")  ("WWW\\.SSE" "utl") ("GAS" "utl") ("GOOGLE-Google-Play" "web") ("GILLETT-COPNOR-RD" "fod") ("TV-LICENCE" "utl") ("SAINSBURYS" "fod") ("OCADO" "fod") ("TESCO" "fod") ("Vinted" "shp") ("PUMPKIN-CAFE" "fod") ("SP-CHAMPO" "shp") ("THE-RANGE" "shp") ("UNIVERSITY-HOSPITA" "fod") ("VIRGIN-MEDIA" "utl") ("GOLDBOUTIQUE" "shp") ("Surveyors" "law") ("Surveyors" "hse") ("INTERFLORA" "shp") ("INSURANCE" "utl") ("LUCINDA-ELLERY" "shp") ("MARKS&SPENCER" "fod") ("SW-PLC-STAKEHOLDE" "pen") ("JUST-MOVE" "hse") ("B&M" "shp") ("PASSPORT-OFFICE" "hse") ("PHARMACY" "shp") ("ONLINE-REDIRECTIONS" "hse") ("SERENATA-FLOWERS" "shp") ("SNAPPER-DESIGN" "shp") ("LOVEFORSLEEP" "shp") ("TJ-WASTE" "hse") ("M-&-S" "fod") ("MARDIN" "fod") ("MOVEWITHUS" "hse") ("STARBUCKS" "fod") ("CD-2515" "shp") ("DEBIT-INTEREST-ARRANGED" "atm") ("ME-GROUP-INTERNATIONAL" "shp") ("COSTA" "fod") ("NYX" "shp") ("NATWEST-BANK-REFERENCE" "hse") ("Streamline" "shp") ("BETHANIE-YEONG" "hse") ("Roofoods" "fod") ("Wayfair" "shp") ("WHSmith" "shp") ("The-Hut" "shp") ("Sky-Betting" "bet") ("NextLtd" "shp") ("NEW-LOOK-RETAILERS" "shp") ("Marks-and-Spencer" "fod") ("DisneyPlus" "str") ("DAZN-LIMITED" "str") ("Astrid-&-Miyu" "shp") ("ASOS\\.COM-Ltd" "shp") ("Cartridge-Tech-Ltd" "shp") ("Dplay-Entertainment-Ltd" "str") ("DeviantArt" "web") ("Dunelm" "shp") ("Asda-Stores" "shp") ("Argos" "shp") ("IKEA-Limited" "shp") ("Lisa-Angel-Limited" "shp") ("Matalan-Retail-Ltd" "shp") ("Royal-Mail-Group-Limited" "utl") ("SCHOTT-PACKAGING" "hse") ("Samsung-Electronics" "shp") ("Boohoo\\.com" "shp") ("Bizzy-Balloons-LLP" "shp") ("BRANDS-IN-BLOOM-LTD" "shp") ("Highland-and-Honey" "shp") ("Homebaked-Limited" "shp") ("Little-Crafts-London-LTD" "shp") ("Lush-Retail-Ltd" "shp") ("Mamas-&-Papas" "shp") ("Mi-Baby" "shp") ("NEOM-Ltd" "shp") ("Oliver-Bonas-Limited" "shp") ("Pandora-Jewellery-UK-Ltd" "shp") ("Papier" "shp") ("Peggy's-Difference" "shp") ("PlanetArt-Ltd" "shp") ("Pretty-Pastels" "shp") ("Royal-Mail-Group-Ltd" "hse") ("SAINSBURY" "fod") ("Sofology" "shp") ("Sostrene-Grenes" "shp") ("Their-Nibs" "shp") ("melodymaison" "shp") ("AO-Retail-Ltd" "shp") ("Abbott-Lyon" "shp") ("Bellaboo" "shp") ("Devon-wick-Candle-Co\\.-Ltd" "shp") ("Hugo-&-Me-Ltd" "shp") ("Lick-Home-Ltd" "shp") ("Mabel-&-Fox" "shp") ("THE-KID-COLLECTIVE-LTD" "shp") ("TruffleShuffle-Retail-Ltd" "shp") ("UM-Fashion" "shp") ("littledaisydream" "shp") ("Coconut-Lane" "shp") ("Eleanor-Bowmer" "shp") ("Emma-Matratzen" "shp") ("SharkNinja" "shp") ("lookfantastic" "shp") ("cleverbridge" "web") ("Select-Specs" "shp") ("Green-Sheep-Group-Limited" "shp") ("FastSpring-Limited" "shp") ("Hair-Solutions" "har") ("URBN-UK-LIMITED" "shp") ("Semantical-Ltd" "shp") ("United-Arts" "shp") (".*" "o"))))
 
 (with-eval-after-load 'bank-buddy
-  (add-hook 'org-mode-hook 'bank-buddy-cat-maybe-enable))
+  (add-hook 'org-mode-hook #'bank-buddy-cat-maybe-enable))
 
 ;;
 ;; -> ollama-buddy
@@ -542,124 +542,35 @@ functions there can interfere with minibuffer completion."
 (use-package ollama-buddy
   :load-path "~/source/repos/ollama-buddy"
   :bind
+  ("C-c R" . ollama-buddy-role-transient-menu)
   ("C-c O" . ollama-buddy-transient-menu)
   :config
-  ;; overall default model
-  ;; (setq ollama-buddy-default-model "u:gemma4:31b-cloud")
-  (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
-
-  ;;
   ;; Opencode
-  ;;
+  (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
   (require 'ollama-buddy-opencode)
-  ;; ~/.authinfo:  machine ollama-buddy-opencode login apikey password <KEY>
   (setq ollama-buddy-opencode-api-key
         (auth-source-pick-first-password
          :host "opencode-go" :user "apikey"))
-  (setq ollama-buddy-opencode-usage-url 
-        "https://opencode.ai/workspace/wrk_01KQ0AFJ2GSES8D7J3CRMAW8B8/go")
-  (setq ollama-buddy-opencode-session-token 
-        "Fe26.2**314c635ffa48dbd4f81553efa5605ac419b102dbfe621e5902efd5bbda9ea426*jdixt0qMDKLPrmLzKTrEnA*ZB9JeXsxqujAs2NJlp52zshH-0BFZZx-eGuvC5dceCKDI77bMItxiyug9gyuOdFuKF44AvyYyJwYLYRybD1eXZXsCDWHmI_nNz0pV0Bdtbay0YWryinJUZSvmUastDNe-t15b8xLBnVzpb-g3ugkyz1vIqTM9-YonQ9r6mV0BgwRLeCcJvHrdc0XkJ1sEqjWYTPIEvGRAfub0o0XUDkwUm0NoF_oAewYGOm02m4y9-g_ZAaxpug_8IIqOKLVoyaTaXx3eKsIyNjrRzkjFUeWX7DUZF25mtuwglJ-ZthyId50bFb0BiVI75LE6W3OS1kPQ6VlMqxYmI6_gJ93hla4Qw*1808589715821*7f39437238687e955f9eb5a1922dff7d499de599ae629d53608c8d45c555379c*6ymCS_3rePNS61-jiI3cJ4BCUKhGNNQYbv75Z697v4k")
 
-  (require 'ollama-buddy-annotate nil t)
-
-  ;; acp2ollama tesitng
-  ;; (setq ollama-buddy-port 12345)
-  ;; (setq ollama-buddy-host "localhost")
-
-  ;; cloud / web-search keys (not provider-managed)
-  (setq ollama-buddy-cloud-api-key
-        (auth-source-pick-first-password :host "ollama-buddy-cloud" :user "apikey"))
+  ;; ;; cloud / web-search keys
+  ;; (setq ollama-buddy-cloud-api-key
+  ;;       (auth-source-pick-first-password
+  ;;        :host "ollama-buddy-cloud" :user "apikey"))
   (setq ollama-buddy-web-search-api-key
-        (auth-source-pick-first-password :host "ollama-buddy-web-search" :user "apikey"))
-  (setq ollama-buddy-cloud-session-token "YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0-IFgyNTUxOSBqcS9mTW45SEtVS050KzAwNHpxMWFWL0tWR1F1RVc3Q1QrekgrcmQvN2c0ClA3bWhhMER1MXlXYVVrb2trQnJOTUNQZkdWYTAxd1dvZTN1bGlWQXBBVUUKLS0tIGRNTDNQSGVxWUdJZXlmMjE0UHAwVVdGRnJCRzNzeHZFMUtKd05lSEN3VzgKnQ2wx2bYbVHYNrtHMs_3U2WRtYdWOsgpg8-cblC4qwaNgzlJnwPpQ7LRyD92HX9JtH7cQIOCeHwu43y38X17busj8g5JHnGjOVczzNeR65w6VBRsDf_ol65GO_K2UTzZqNh0Bpgxv0RtuhW7mSUMXTOsmPqg2YtuyiZjfdC_tTtfG7Oli__1Av9r4A==")
+        (auth-source-pick-first-password
+         :host "ollama-buddy-web-search" :user "apikey"))
 
-  (setq ollama-buddy-max-history-length 999)
+  ;; GitHub Copilot — local PR #28 normalization test branch.
+  ;; Authenticate once with `M-x ollama-buddy-copilot-login' (or the
+  ;; Authentication menu), then choose a `p:' model (e.g. `p:gpt-4o')
+  ;; from the Model menu.  Uncomment the next line to make Copilot the
+  ;; startup default while testing.
+  (require 'ollama-buddy-copilot)
+  ;; (setq ollama-buddy-default-model "p:gpt-4o")
 
-  ;; ;; Generic provider registration (replaces individual require files)
-  ;; (require 'ollama-buddy-provider)
-
-  ;; (ollama-buddy-provider-create
-  ;;  :name "LM Studio"
-  ;;  :prefix "l:"
-  ;;  :endpoint "http://localhost:1234/v1/chat/completions"
-  ;;  :models-endpoint "http://localhost:1234/v1/models")
-
-  ;; (ollama-buddy-provider-create
-  ;;  :name "OpenAI" :prefix "a:"
-  ;;  :api-key (lambda () (auth-source-pick-first-password
-  ;;                       :host "ollama-buddy-openai" :user "apikey"))
-  ;;  :endpoint "https://api.openai.com/v1/chat/completions"
-  ;;  :models-endpoint "https://api.openai.com/v1/models"
-  ;;  :models-filter (lambda (id) (string-match-p "\\(gpt\\|o[0-9]\\)" id)))
-
-  ;; (ollama-buddy-provider-create
-  ;;  :name "Claude" :prefix "c:" :api-type 'claude
-  ;;  :api-key (lambda () (auth-source-pick-first-password
-  ;;                       :host "ollama-buddy-claude" :user "apikey"))
-  ;;  :endpoint "https://api.anthropic.com/v1/messages"
-  ;;  :models-endpoint "https://api.anthropic.com/v1/models")
-
-  ;; (ollama-buddy-provider-create
-  ;;  :name "Gemini" :prefix "g:" :api-type 'gemini
-  ;;  :api-key (lambda () (auth-source-pick-first-password
-  ;;                       :host "ollama-buddy-gemini" :user "apikey"))
-  ;;  :endpoint "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
-  ;;  :models-endpoint "https://generativelanguage.googleapis.com/v1/models"
-  ;;  :models-filter (lambda (id) (string-match-p "gemini" id)))
-
-  ;; (ollama-buddy-provider-create
-  ;;  :name "Grok" :prefix "k:"
-  ;;  :api-key (lambda () (auth-source-pick-first-password
-  ;;                       :host "ollama-buddy-grok" :user "apikey"))
-  ;;  :endpoint "https://api.x.ai/v1/chat/completions"
-  ;;  :models-endpoint "https://api.x.ai/v1/models")
-
-  ;; (ollama-buddy-provider-create
-  ;;  :name "Codestral" :prefix "s:"
-  ;;  :api-key (lambda () (auth-source-pick-first-password
-  ;;                       :host "ollama-buddy-codestral" :user "apikey"))
-  ;;  :endpoint "https://api.mistral.ai/v1/chat/completions"
-  ;;  :models '("codestral-latest"))
-
-  ;; (ollama-buddy-provider-create
-  ;;  :name "OpenRouter" :prefix "r:"
-  ;;  :api-key (lambda () (auth-source-pick-first-password
-  ;;                       :host "ollama-buddy-openrouter" :user "apikey"))
-  ;;  :endpoint "https://openrouter.ai/api/v1/chat/completions"
-  ;;  :models-endpoint "https://openrouter.ai/api/v1/models"
-  ;;  :extra-headers '(("HTTP-Referer" . "https://github.com/captainflasmr/ollama-buddy")
-  ;;                   ("X-Title" . "ollama-buddy")))
-
-  ;; (ollama-buddy-provider-create
-  ;;  :name "DeepSeek" :prefix "d:"
-  ;;  :api-key (lambda () (auth-source-pick-first-password
-  ;;                       :host "ollama-buddy-deepseek" :user "apikey"))
-  ;;  :endpoint "https://api.deepseek.com/chat/completions"
-  ;;  :models '("deepseek-chat" "deepseek-reasoner"))
-
+  ;; enable completion
   (require 'ollama-buddy-completion)
-
-  (setq ollama-buddy-completion-model "qwen3-coder-next:cloud")
-
-  ;; setup default custom menu for preferred models
-  (ollama-buddy-update-menu-entry 'refactor-code     :model "n:deepseek-v4.1-flash")
-  (ollama-buddy-update-menu-entry 'git-commit        :model "n:deepseek-v4.1-flash")
-  (ollama-buddy-update-menu-entry 'describe-code     :model "n:deepseek-v4.1-flash")
-  (ollama-buddy-update-menu-entry 'dictionary-lookup :model "n:deepseek-v4.1-flash")
-  (ollama-buddy-update-menu-entry 'synonym           :model "n:deepseek-v4.1-flash")
-  (ollama-buddy-update-menu-entry 'proofread         :model "n:deepseek-v4.1-flash")
-
-  ;; (ollama-buddy-update-menu-entry 'refactor-code     :model "u:gemma4:31b-cloud")
-  ;; (ollama-buddy-update-menu-entry 'git-commit        :model "u:gemma4:31b-cloud")
-  ;; (ollama-buddy-update-menu-entry 'describe-code     :model "u:gemma4:31b-cloud")
-  ;; (ollama-buddy-update-menu-entry 'dictionary-lookup :model "u:gemma4:31b-cloud")
-  ;; (ollama-buddy-update-menu-entry 'synonym           :model "u:gemma4:31b-cloud")
-  ;; (ollama-buddy-update-menu-entry 'proofread         :model "u:gemma4:31b-cloud")
-
-  ;; dired integration
-  (with-eval-after-load 'dired
-    (define-key dired-mode-map (kbd "C-c C-a") #'ollama-buddy-dired-attach-marked-files)))
+  (setq ollama-buddy-completion-model "n:deepseek-v4.1-flash"))
 
 ;;
 ;; -> other
@@ -1731,11 +1642,11 @@ used in the success message."
          (capacities (mapcar (lambda (cap)
                                (cons cap (my/eglot-capability cap)))
                              '(:definitionProvider :declarationProvider
-                               :typeDefinitionProvider :implementationProvider
-                               :referencesProvider :renameProvider
-                               :documentSymbolProvider :workspaceSymbolProvider
-                               :hoverProvider :completionProvider
-                               :codeActionProvider :documentFormattingProvider))))
+                                                   :typeDefinitionProvider :implementationProvider
+                                                   :referencesProvider :renameProvider
+                                                   :documentSymbolProvider :workspaceSymbolProvider
+                                                   :hoverProvider :completionProvider
+                                                   :codeActionProvider :documentFormattingProvider))))
     (with-current-buffer (get-buffer-create "*Eglot status*")
       (let ((inhibit-read-only t))
         (erase-buffer)
@@ -2356,7 +2267,7 @@ used in the success message."
 ;; comparison; a marks the current dired directory as comparison side A,
 ;; c compares it with the directory being browsed.
 (use-package emeld
-  :load-path "/home/jdyer/.emacs.d/offline-packages/local-packages/emeld"
+  :load-path "/home/jdyer/source/repos/emeld"
   :commands (emeld-diff-dwim emeld-recent)
   :bind (("C-x m"   . emeld-sidebar)
          ("C-c z d" . emeld-diff-dwim)
@@ -2384,7 +2295,7 @@ used in the success message."
 ;; (setq emeld-fold-collapsed-indicator "⯈ "
 ;; emeld-fold-expanded-indicator  "⯆ ")
 
-;; $ emacs --batch --eval '(progn (find-file "/home/jdyer/.emacs.d/offline-packages/local-packages/emeld/emeld.el") (goto-char (point-min)) (condition-case nil (while (not (eobp)) (forward-sexp)) (error (message "Unbalanced at pos %d, line %d, col %d" (point) (line-number-at-pos) (current-column)))))' 2>&1
+;; $ emacs --batch --eval '(progn (find-file "/home/jdyer/source/repos/emeld/emeld.el") (goto-char (point-min)) (condition-case nil (while (not (eobp)) (forward-sexp)) (error (message "Unbalanced at pos %d, line %d, col %d" (point) (line-number-at-pos) (current-column)))))' 2>&1
 ;; Unbalanced at pos 31818, line 693, col 62
 
 ;; Allow a project .dir-locals.el to set Org duration units.
@@ -2878,7 +2789,8 @@ comment headers fold their section, definitions fold to the next one."
 ;; `ef-trio-dark' from `ef-themes'.
 ;;
 ;; (load-theme 'gruvbox-dark-hard t)
-(load-theme 'doom-miramare t)
+(load-theme 'doom-lantern t)
+;; (load-theme 'doom-miramare t)
 ;; (load-theme 'doom-nord t)
 ;; (load-theme 'doom-snazzy t)
 ;; (load-theme 'doom-tokyo-night t)
