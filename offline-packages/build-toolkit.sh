@@ -216,10 +216,8 @@ _tar_excludes=(
 )
 
 # Paths under local-packages/ that are not needed on the offline target.
-# Patterns are relative to local-packages/ (e.g. 'emeld/demos').
-_local_pkg_excludes=(
-  --exclude='emeld/demos'
-)
+# Patterns are relative to local-packages/ (e.g. 'foo/tests').
+_local_pkg_excludes=()
 
 # The PlantUML engine is ~29 MB and can be supplied separately on the target.
 # Omit it from the default bundle; --with-plantuml-jar opts back in.

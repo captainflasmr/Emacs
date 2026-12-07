@@ -10,6 +10,17 @@ This document contains the release notes for offline-packages
 
 * Versions
 
+** <2026-12-07>
+
+Install emeld from MELPA
+
+- =packages/emacs-27.2.el=, =emacs-28.1.el=, =emacs-28.2.el=, =emacs-30.1.el=, =emacs-30.2.el=, =emacs-31.1.el=: add =emeld= to the package lists.  Emeld 0.49.0 is now published on MELPA and requires Emacs 27.1 / transient 0.3.0.
+- =starters/coding.el=: load =emeld= from the mirror instead of =local-packages/emeld=; drop the hard-coded =:load-path= and update the navigation comment for its =n=/=p= section movement.
+- =local-packages/emeld/=: moved the development checkout to =~/source/repos/emeld=.  Nothing under =local-packages/= can shadow the MELPA package now.
+- =build-toolkit.sh=: drop the now-unnecessary =emeld= exclusion from the local-packages tarball.
+- =README.org=: document that emeld comes from MELPA and that its source checkout lives in =~/source/repos/emeld=.
+- Rebuild each target's mirror (=create-install.sh <VER>=) before building the toolkit so =emeld= is present in the offline ELPA archive.
+
 ** <2026-12-03>
 
 Fix doc-view-follow at the end of a document

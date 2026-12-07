@@ -15,6 +15,7 @@ dumb-jump
 ;; 27.2.  Install it from the mirror so the coding starter can drive the
 ;; bundled Pyright (or the Ruff server fallback).
 eglot
+emeld
 gnuplot
 gruvbox-theme
 highlight-indent-guides

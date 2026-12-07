@@ -15,6 +15,7 @@ doc-view-follow
 doom-themes
 dumb-jump
 ef-themes
+emeld
 gnuplot
 gruvbox-theme
 highlight-indent-guides

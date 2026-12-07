@@ -12,9 +12,10 @@
 ;; External packages from the mirror: corfu, dape, cmake-mode, typescript-mode,
 ;; protobuf-mode, kotlin-mode, powershell.  The diff-hl and
 ;; highlight-indent-guides blocks are kept commented out as opt-in examples.
-;; Also wires the local emeld-sidebar package (project file-tree sidebar) and
-;; the Python stack: Pyright (full LSP), Ruff (formatter/linter/Flymake),
-;; python-ts-mode and a project-local virtualenv for the REPL.
+;; Also wires the emeld package (project file-tree sidebar, installed from
+;; MELPA) and the Python stack: Pyright (full LSP), Ruff
+;; (formatter/linter/Flymake), python-ts-mode and a project-local virtualenv
+;; for the REPL.
 ;;
 ;; Version-gated: blocks that need Emacs >= 29 are guarded by `fboundp'
 ;; checks so loading under 27.x/28.x degrades to no-ops rather than erroring.
@@ -1179,26 +1180,22 @@ Finds or creates a .gpr file and restarts eglot so ALS picks it up."
 ;;
 ;; A docked sidebar that highlights and reveals the active file as you switch
 ;; buffers; `C-x m' toggles it open/closed, rooted at the current file's
-;; project.  Current-line overlay and follow behaviour are built in.  Ships in
-;; this toolkit under local-packages/emeld.
+;; project.  Current-line overlay and follow behaviour are built in.  Installed
+;; from MELPA via the per-version package lists.
 ;;
 ;; `C-c z' is the emeld compare namespace: d diff-dwim, l reopen a recent
 ;; comparison; a marks the current dired directory as comparison side A,
 ;; c compares it with the directory being browsed.
 (use-package emeld
-  :ensure nil
-  :load-path ("offline-packages/local-packages/emeld"
-              "local-packages/emeld")
   :commands (emeld-diff-dwim emeld-recent)
   :bind (("C-x m"   . emeld-sidebar)
          ("C-c z d" . emeld-diff-dwim)
          ("C-c z l" . emeld-recent)
          ("C-c z a" . emeld-mark-dir-a)
          ("C-c z c" . emeld-compare-marked-dirs))
-  ;; M-n / M-p keep emeld's own change navigation (next/previous changed
-  ;; file) and M-N / M-P step through its hunks: `emeld-mode' is in
-  ;; `my/window-nav-passthrough-modes', so the global window bindings
-  ;; stand aside there.
+  ;; emeld's n/p section navigation and inline peeks own the movement keys:
+  ;; `emeld-mode' is in `my/window-nav-passthrough-modes', so the global
+  ;; window bindings stand aside there.
   :init
   (add-to-list 'my/window-nav-passthrough-modes 'emeld-mode)
   :config

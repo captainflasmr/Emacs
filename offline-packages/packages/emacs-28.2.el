@@ -14,6 +14,7 @@ dumb-jump
 ;; Eglot is built in on Emacs 29+, but 28.x still needs the package for
 ;; the coding starter's Python/Pyright and other language hooks.
 eglot
+emeld
 gnuplot
 gruvbox-theme
 highlight-indent-guides
