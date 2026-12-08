@@ -565,12 +565,32 @@ functions there can interfere with minibuffer completion."
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   ;; Opencode
-  ;; (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
-  (setq ollama-buddy-default-model "o:qwen2.5vl:3b")
+  (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
+  ;; (setq ollama-buddy-default-model "o:qwen2.5vl:3b")
   (require 'ollama-buddy-opencode)
   (setq ollama-buddy-opencode-api-key
         (auth-source-pick-first-password
          :host "opencode-go" :user "apikey"))
+
+  (setq ollama-buddy-stream-live-conversion t)
+  (setq ollama-buddy-stream-shadow-buffer t)
+  (setq ollama-buddy-auto-scroll t)
+
+  ;; Local model assignments for the default custom menu.
+  ;; These are remembered and reapplied after switching roles.
+  ;; Models were pulled with:
+  (ollama-buddy-update-menu-entry
+   'refactor-code :model "o:qwen2.5-coder:3b")
+  (ollama-buddy-update-menu-entry
+   'describe-code :model "o:qwen2.5-coder:3b")
+  (ollama-buddy-update-menu-entry
+   'git-commit :model "o:qwen2.5-coder:3b")
+  (ollama-buddy-update-menu-entry
+   'proofread :model "o:qwen2.5:3b")
+  (ollama-buddy-update-menu-entry
+   'dictionary-lookup :model "o:qwen2.5:3b")
+  (ollama-buddy-update-menu-entry
+   'synonym :model "o:qwen2.5:3b")
 
   ;; ;; cloud / web-search keys
   ;; (setq ollama-buddy-cloud-api-key
@@ -1179,14 +1199,6 @@ mu4e's own header-line content once the update is done."
 (use-package agent-shell
   :ensure t
   :config
-  ;; Use login-based auth (uses your Claude Code Pro subscription)
-  (setq agent-shell-anthropic-authentication
-        (agent-shell-anthropic-make-authentication :login t))
-
-  ;; Inherit environment from Emacs (picks up PATH etc.)
-  (setq agent-shell-anthropic-claude-environment
-        (agent-shell-make-environment-variables :inherit-env t))
-
   ;; Make OpenCode the default agent
   (require 'agent-shell-opencode)
   (setq agent-shell-opencode-authentication
