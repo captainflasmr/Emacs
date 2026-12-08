@@ -227,6 +227,24 @@ functions there can interfere with minibuffer completion."
 (setq diary-file "~/DCIM/content/diary.org")
 
 ;;
+;; -> org-wild-notifier
+;;
+;; Desktop reminders for timed agenda entries.  Alert goes through D-Bus,
+;; which dunst handles under Sway; the default `message' style would only
+;; flash the echo area.
+(use-package alert
+  :custom
+  (alert-default-style 'notifications))
+
+(use-package org-wild-notifier
+  :after (org alert)
+  :custom
+  (org-wild-notifier-alert-time '(10 30))
+  (org-wild-notifier-notification-title "Org Agenda")
+  :config
+  (org-wild-notifier-mode 1))
+
+;;
 ;; -> org-capture
 ;;
 (defun my-capture-top-level ()
@@ -547,7 +565,8 @@ functions there can interfere with minibuffer completion."
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   ;; Opencode
-  (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
+  ;; (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
+  (setq ollama-buddy-default-model "o:qwen2.5vl:3b")
   (require 'ollama-buddy-opencode)
   (setq ollama-buddy-opencode-api-key
         (auth-source-pick-first-password
