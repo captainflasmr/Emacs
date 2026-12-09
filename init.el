@@ -574,7 +574,21 @@ functions there can interfere with minibuffer completion."
 
   (setq ollama-buddy-tools-enabled t)
   (setq ollama-buddy-tools-auto-execute t)
-  ;; Opt-in offline Wikipedia tool; requires kiwix-serve on port 8080.
+  ;; Opt-in offline reference tool; requires kiwix-serve on port 8080.
+  ;; List the served ZIMs to search them together as reference_search.
+  (setq ollama-buddy-kiwix-books
+        '("wikipedia_en_all_nopic"
+          "devdocs_en_git"
+          "devdocs_en_python"
+          "devdocs_en_javascript"
+          "devdocs_en_cpp"
+          "devdocs_en_rust"
+          "developer.mozilla.org_en_all"
+          "archlinux_en_all"
+          "www.mankier.com_en_all"
+          "softwareengineering.stackexchange.com_en_all"
+          "unix.stackexchange.com_en_all"
+          "devops.stackexchange.com_en_all"))
   (require 'ollama-buddy-kiwix)
 
   ;; Local model assignments for the default custom menu.
