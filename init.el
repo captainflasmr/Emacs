@@ -565,32 +565,28 @@ functions there can interfere with minibuffer completion."
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   ;; Opencode
-  (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
-  ;; (setq ollama-buddy-default-model "o:qwen2.5vl:3b")
+  ;; (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
+  (setq ollama-buddy-default-model "o:qwen2.5:3b")
   (require 'ollama-buddy-opencode)
   (setq ollama-buddy-opencode-api-key
         (auth-source-pick-first-password
          :host "opencode-go" :user "apikey"))
 
-  (setq ollama-buddy-stream-live-conversion t)
-  (setq ollama-buddy-stream-shadow-buffer t)
-  (setq ollama-buddy-auto-scroll t)
+  (setq ollama-buddy-tools-enabled t)
+  (setq ollama-buddy-tools-auto-execute t)
+  ;; Opt-in offline Wikipedia tool; requires kiwix-serve on port 8080.
+  (require 'ollama-buddy-kiwix)
 
   ;; Local model assignments for the default custom menu.
   ;; These are remembered and reapplied after switching roles.
   ;; Models were pulled with:
-  (ollama-buddy-update-menu-entry
-   'refactor-code :model "o:qwen2.5-coder:3b")
-  (ollama-buddy-update-menu-entry
-   'describe-code :model "o:qwen2.5-coder:3b")
-  (ollama-buddy-update-menu-entry
-   'git-commit :model "o:qwen2.5-coder:3b")
-  (ollama-buddy-update-menu-entry
-   'proofread :model "o:qwen2.5:3b")
-  (ollama-buddy-update-menu-entry
-   'dictionary-lookup :model "o:qwen2.5:3b")
-  (ollama-buddy-update-menu-entry
-   'synonym :model "o:qwen2.5:3b")
+  (ollama-buddy-update-menu-entry 'refactor-code :model "o:qwen2.5-coder:3b")
+  (ollama-buddy-update-menu-entry 'describe-code :model "o:qwen2.5-coder:3b")
+  ;; (ollama-buddy-update-menu-entry 'git-commit :model "o:qwen2.5-coder:3b")
+  (ollama-buddy-update-menu-entry 'git-commit :model "n:deepseek-v4.1-flash")
+  (ollama-buddy-update-menu-entry 'proofread :model "o:qwen2.5:3b")
+  (ollama-buddy-update-menu-entry 'dictionary-lookup :model "o:qwen2.5:3b")
+  (ollama-buddy-update-menu-entry 'synonym :model "o:qwen2.5:3b")
 
   ;; ;; cloud / web-search keys
   ;; (setq ollama-buddy-cloud-api-key
