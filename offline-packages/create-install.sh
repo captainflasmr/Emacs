@@ -20,6 +20,8 @@
 # Usage: ./create-install.sh <VER> [options]
 #   <VER>                  Emacs version to target (e.g. 27.2, 30.2)
 #       --mirror-only      Stop after the mirror; skip build-toolkit.sh chain
+#       --clean-cache      Remove cached mirrors for <VER> before building,
+#                          so a stale mirror cannot be picked up.
 #       --out-dir DIR      Passed through to build-toolkit.sh
 #       --with-source VER  Bundle GNU Emacs source tarball; "auto" reads
 #                          sources/LATEST_STABLE. Default: no source bundled.
@@ -58,6 +60,7 @@ usage() {
 # --- args ---
 VER=""
 CHAIN_TOOLKIT=1
+CLEAN_CACHE=0
 TOOLKIT_OUT_DIR=""
 USE_XZ=0
 WITH_SOURCE_VER=""
@@ -66,6 +69,7 @@ INCLUDE_PLANTUML_JAR=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --mirror-only)   CHAIN_TOOLKIT=0; shift ;;
+    --clean-cache)   CLEAN_CACHE=1; shift ;;
     --out-dir)       TOOLKIT_OUT_DIR="$2"; shift 2 ;;
     --with-source)   WITH_SOURCE_VER="$2"; shift 2 ;;
     --tools)         INCLUDE_TOOLS=1; shift ;;
@@ -142,6 +146,17 @@ fi
 
 echo ">> Using Emacs binary: ${EMACS_BIN}"
 "$EMACS_BIN" --version | head -n1
+
+# --- optional: drop cached mirrors for this target ---
+if [[ "$CLEAN_CACHE" -eq 1 ]]; then
+  CACHE_DIR="${MIRRORS_DIR}/emacs-${VER}"
+  if [[ -d "$CACHE_DIR" ]]; then
+    echo ">> Cleaning cached mirrors: ${CACHE_DIR}"
+    rm -rf "$CACHE_DIR"
+  else
+    echo ">> Cache already clean: ${CACHE_DIR}"
+  fi
+fi
 
 # --- parse packages/emacs-<VER>.el ---
 # Package list: every non-comment, non-blank line is one symbol.

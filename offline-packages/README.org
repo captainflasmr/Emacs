@@ -302,10 +302,13 @@ Run on the online machine:
 cd ~/.emacs.d/offline-packages
 ./create-install.sh 27.2               # mirror + deployable toolkit (default)
 ./create-install.sh 27.2 --mirror-only # stop after the mirror
+./create-install.sh 27.2 --clean-cache # drop cached 27.2 mirrors first
 ./create-install.sh 27.2 --out-dir /tmp # toolkit tarball goes to /tmp
 #+end_src
 
 By default, once the mirror is built =create-install.sh= invokes =build-toolkit.sh --target emacs-<VER>=, producing =$HOME/.emacs.d/emacs-offline-toolkit-<VER>-*.tar.xz= /without/ the GNU Emacs source tarball or PlantUML jar bundled. Pass =--with-source auto= (or an explicit version) to include the source, =--with-plantuml-jar= to include the jar, or =--mirror-only= to stop after the ELPA mirror under =$OFFLINE_MIRRORS_DIR/= (default =~/.cache/emacs-offline-toolkit/mirrors/=).
+
+Each run leaves previous mirror tarballs in =$OFFLINE_MIRRORS_DIR/emacs-<VER>/=, and =build-toolkit.sh= selects the newest by modification time.  Pass =--clean-cache= to remove that per-version cache directory (all mirror tarballs plus the rendered =init.el=) before building.  Use it whenever a package was added to =packages/emacs-<VER>.el= and an older mirror for the same version already exists, so the toolkit cannot silently reuse the old package set.
 
 =create-install.sh= will:
 
@@ -555,7 +558,7 @@ my/ensure-package: skipping ef-themes ((error . "..."))
 
 Reasons:
 - Package requires a newer Emacs than the target (=ef-themes= needs 28.1+).
-- Package wasn't in =packages/emacs-<VER>.el= when the mirror was built — add it and re-run =create-install.sh=.
+- Package wasn't in =packages/emacs-<VER>.el= when the mirror was built — add it and re-run =create-install.sh <VER>=; add =--clean-cache= if a mirror for that version already exists, so =build-toolkit.sh= cannot fall back to the old package set.
 
 ** my/offline-packages-dir=<none found>
 

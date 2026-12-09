@@ -10,6 +10,13 @@ This document contains the release notes for offline-packages
 
 * Versions
 
+** <2026-12-09>
+
+Add --clean-cache to create-install.sh
+
+- =create-install.sh=: add =--clean-cache= to remove =$OFFLINE_MIRRORS_DIR/emacs-<VER>/= (every cached mirror tarball plus the rendered =init.el=) before building.  Without it, a rebuild that fails to produce a new mirror leaves the old one in place, and =build-toolkit.sh= silently selects the newest remaining mirror; this is how a newly added package such as =emeld= could be missing from the toolkit despite being in the package list.
+- =README.org=: document =--clean-cache= in the mirror-build examples, explain why cached mirrors make a package-list change invisible, and point the "package skipped at startup" troubleshooting entry at it.
+
 ** <2026-12-07>
 
 Install emeld from MELPA
