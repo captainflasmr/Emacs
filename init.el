@@ -574,6 +574,7 @@ functions there can interfere with minibuffer completion."
 
   (setq ollama-buddy-tools-enabled t)
   (setq ollama-buddy-tools-auto-execute t)
+  ;; (setq ollama-buddy-airplane-mode t)
   ;; Opt-in offline reference tool; requires kiwix-serve on port 8080.
   ;; List the served ZIMs to search them together as reference_search.
   (setq ollama-buddy-kiwix-books
@@ -2901,8 +2902,8 @@ comment headers fold their section, definitions fold to the next one."
 
 ;; Slight transparency on the frame background. Harmless in TTY/Wayland
 ;; environments that don't support it.
-(set-frame-parameter nil 'alpha-background 90)
-(add-to-list 'default-frame-alist '(alpha-background . 90))
+(set-frame-parameter nil 'alpha-background 50)
+(add-to-list 'default-frame-alist '(alpha-background . 50))
 
 ;;
 ;; -> fonts
