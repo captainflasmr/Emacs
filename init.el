@@ -640,6 +640,7 @@ functions there can interfere with minibuffer completion."
 (use-package dired-video-thumbnail
   :load-path "/home/jdyer/source/repos/dired-video-thumbnail"
   :bind (:map dired-mode-map
+              ("v" . dired-video-thumbnail)  ; v for video thumbnails
               ("C-t v" . dired-video-thumbnail))
   :custom
   (dired-video-thumbnail-size 250)
@@ -2902,8 +2903,8 @@ comment headers fold their section, definitions fold to the next one."
 
 ;; Slight transparency on the frame background. Harmless in TTY/Wayland
 ;; environments that don't support it.
-(set-frame-parameter nil 'alpha-background 50)
-(add-to-list 'default-frame-alist '(alpha-background . 50))
+(set-frame-parameter nil 'alpha-background 70)
+(add-to-list 'default-frame-alist '(alpha-background . 70))
 
 ;;
 ;; -> fonts
