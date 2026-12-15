@@ -2,12 +2,18 @@
 ;;; This format is meant to be slightly human-readable;
 ;;; nevertheless, you probably don't want to edit it.
 ;;; -*- End Of Bookmark File Format Version Stamp -*-
-(("static"
-  (filename . "~/DCIM/content/static/")
-  (front-context-string . "photos\n  drwxr-x")
-  (rear-context-string . "18 Jan 20  2026 ")
-  (position . 804)
-  (last-modified 1795438891256201741 . 1000000000))
+(("icedrive"
+  (filename . "~/Icedrive/Mount/Backup/home/")
+  (front-context-string . ".config\n  drwx--")
+  (rear-context-string . " 0 Dec 13 14:30 ")
+  (position . 515)
+  (last-modified 1797172433996109008 . 1000000000))
+("static"
+ (filename . "~/DCIM/content/static/")
+ (front-context-string . "photos\n  drwxr-x")
+ (rear-context-string . "18 Jan 20  2026 ")
+ (position . 804)
+ (last-modified 1795438891256201741 . 1000000000))
 ("dired-video-thumbnail"
  (filename . "~/source/repos/dired-video-thumbnail/")
  (front-context-string . "CHANGELOG.org\n  ")

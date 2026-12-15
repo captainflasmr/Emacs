@@ -565,8 +565,8 @@ functions there can interfere with minibuffer completion."
   ("C-c O" . ollama-buddy-transient-menu)
   :config
   ;; Opencode
-  ;; (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
-  (setq ollama-buddy-default-model "o:qwen2.5:3b")
+  (setq ollama-buddy-default-model "n:deepseek-v4.1-flash")
+  ;; (setq ollama-buddy-default-model "o:qwen2.5:3b")
   (require 'ollama-buddy-opencode)
   (setq ollama-buddy-opencode-api-key
         (auth-source-pick-first-password
@@ -2903,8 +2903,8 @@ comment headers fold their section, definitions fold to the next one."
 
 ;; Slight transparency on the frame background. Harmless in TTY/Wayland
 ;; environments that don't support it.
-(set-frame-parameter nil 'alpha-background 70)
-(add-to-list 'default-frame-alist '(alpha-background . 70))
+(set-frame-parameter nil 'alpha-background 80)
+(add-to-list 'default-frame-alist '(alpha-background . 80))
 
 ;;
 ;; -> fonts

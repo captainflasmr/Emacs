@@ -50,6 +50,8 @@
 
 (load "obp-shortcodes" t t)
 
+;; kiwix-serve is bound to 127.0.0.1:8080, so use 8081 for the local
+;; preview server (8080 made previews open Kiwix instead).
 (setq org-bootstrap-publish-sites
       '((dyerdwelling
          (org-bootstrap-publish-source-files
@@ -62,6 +64,7 @@
          (org-bootstrap-publish-noindex t)
          (org-bootstrap-publish-static-exclude-regex . "evie")
          (org-bootstrap-publish-output-dir   . "~/publish/obp-output")
+         (org-bootstrap-publish-serve-port   . 8081)
          (org-bootstrap-publish-layout       . topbar)
          (org-bootstrap-publish-site-title   . "the DyerDwelling!")
          (org-bootstrap-publish-site-tagline . "by James Dyer")
@@ -113,6 +116,7 @@
         (art
          (org-bootstrap-publish-source-files . ("~/DCIM/content/art.org"))
          (org-bootstrap-publish-output-dir   . "~/publish/obp-output")
+         (org-bootstrap-publish-serve-port   . 8081)
          (org-bootstrap-publish-layout       . topbar)
          (org-bootstrap-publish-site-title   . "DyerDwelling/art")
          (org-bootstrap-publish-site-tagline . "Welcome to the home of James Dyer wearied traveller")
@@ -148,6 +152,7 @@
          (org-bootstrap-publish-noindex t)
          (org-bootstrap-publish-source-files . ("~/DCIM/content/kate.org"))
          (org-bootstrap-publish-output-dir   . "~/publish/obp-output")
+         (org-bootstrap-publish-serve-port   . 8081)
          (org-bootstrap-publish-layout       . topbar)
          (org-bootstrap-publish-site-title   . "KatieBoo85")
          (org-bootstrap-publish-site-tagline . "Kate's Recipe Collection")
@@ -171,6 +176,7 @@
         (emacs
          (org-bootstrap-publish-source-files . ("~/DCIM/content/emacs.org"))
          (org-bootstrap-publish-output-dir   . "~/publish/obp-output")
+         (org-bootstrap-publish-serve-port   . 8081)
          (org-bootstrap-publish-layout       . topbar)
          (org-bootstrap-publish-site-title   . "Emacs Dwelling")
          (org-bootstrap-publish-site-tagline . "Journeying through the Emacs rabbit hole")
