@@ -25,9 +25,10 @@ These are default Emacs bindings for commands most people seldom invoke:
 
 None of these are currently bound:
 
-  C-c n    C-c r    C-c t    C-c x
+  C-c n    C-c r    C-c t
 
 /! C-c b -> my/copy-buffer-to-kill-ring (Emacs-vanilla/init.el:310)
+/! C-c x -> my/mpv-menu (Emacs-DIYer/init.el, mpv player interface)
 /! C-c d -> my/dired-duplicate-file (Emacs-vanilla/init.el:2009, dired-mode-map)
 /! C-c e -> diff-minimap-show-hunk (diff-minimap-mode, file buffers)
 /! C-c X -> my/export-menu (Emacs-vanilla/init.el)
