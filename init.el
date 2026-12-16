@@ -817,6 +817,10 @@ safe to call more than once."
           mu4e-context-policy 'pick-first
           mu4e-compose-context-policy 'ask
           mu4e-search-results-limit 2000
+          ;; Suppress "[mu4e] Retrieving mail...done" and
+          ;; "[mu4e] Indexing completed; ..." minibuffer messages.
+          ;; Progress is shown in the header-line instead (below).
+          mu4e-hide-index-messages t
           message-send-mail-function 'smtpmail-send-it)
 
     ;; This format gives you "YYYY-MM-DD HH:MM" (e.g., 2026-05-21 08:53)
@@ -993,7 +997,8 @@ safe to call more than once."
     ;;
     ;; Show retrieval/indexing progress in the header-line of mu4e buffers.
     ;; mu4e's own progress messages are suppressed (see
-    ;; `my/mu4e-suppress-indexing' above), so this is the main feedback
+    ;; `mu4e-hide-index-messages' above and `my/mu4e-suppress-indexing'),
+    ;; so this is the main feedback
     ;; during mail updates: retrieve progress comes from mbsync's status
     ;; line, indexing progress from `mu4e-index-message' calls.
     (defvar my/mu4e--updating nil
