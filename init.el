@@ -2837,7 +2837,8 @@ comment headers fold their section, definitions fold to the next one."
 ;; `ef-trio-dark' from `ef-themes'.
 ;;
 ;; (load-theme 'gruvbox-dark-hard t)
-(load-theme 'doom-lantern t)
+(load-theme 'doom-old-hope t)
+;; (load-theme 'doom-lantern t)
 ;; (load-theme 'doom-miramare t)
 ;; (load-theme 'doom-nord t)
 ;; (load-theme 'doom-snazzy t)
