@@ -1244,19 +1244,20 @@ mu4e's own header-line content once the update is done."
 ;;
 ;; -> opencode.el
 ;;
-;; Emacs frontend to OpenCode v2, installed from MELPA.  Requires Emacs
-;; 31.1 and the markdown/markdown-inline tree-sitter grammars; install the
-;; grammars with `M-x markdown-ts-mode-install-parsers` (Emacs prompts on
-;; the first chat session).  The package starts a private `opencode serve'
-;; process automatically and keeps sessions as ordinary comint buffers.
+;; Emacs frontend to OpenCode v2, loaded from the local fork clone at
+;; ~/source/repos/opencode.el instead of MELPA.  Requires Emacs 31.1 and the
+;; markdown/markdown-inline tree-sitter grammars; install the grammars with
+;; `M-x markdown-ts-mode-install-parsers` (Emacs prompts on the first chat
+;; session).  The package starts a private `opencode serve' process
+;; automatically and keeps sessions as ordinary comint buffers.
 ;;
 ;; Keys follow the package README's `M-g' prefix, except where those clash
 ;; with existing bindings here: `M-g i' stays `imenu', `M-g o' stays
 ;; `org-goto', and stock `M-g n'/`M-g p' stay next-error/previous-error.
 ;; The opencode equivalents live on `M-g j' (visit-last-idle), `M-g O'
 ;; (opencode), `M-g N' (new-session), and `M-g P' (select-project).
-;; `M-g A' shows all sessions across projects in a session-control table,
-;; `M-g a' selects one via completion
+;; `M-g a' selects a session across all projects via completion, and
+;; `M-g A' shows the all-projects session control table.
 ;; `M-g' is extended via a child keymap of `goto-map' so all existing
 ;; goto-map keys keep working.
 ;;
@@ -1269,101 +1270,15 @@ mu4e's own header-line content once the update is done."
 ;; history stepping win over the global M-n/M-p window navigation.
 (add-to-list 'my/window-nav-passthrough-modes 'opencode-session-mode)
 
-(defun my/opencode--fold-beginning ()
-  "Move to the start of the foldable block containing point, if any.
-Safe version of `opencode--fold-beginning' that avoids signaling
-`args-out-of-range' when point is at `point-max'."
-  (when-let* ((start (previous-single-property-change
-                      (min (1+ (point)) (point-max)) 'opencode-fold))
-              (start (if (get-text-property start 'opencode-fold)
-                         start
-                       (previous-single-property-change start 'opencode-fold)))
-              ((>= (get-text-property start 'opencode-fold) (point))))
-    (goto-char start)))
-
-(defun my/opencode-select-session-all-projects ()
-  "Select and open an OpenCode session from any project.
-Queries the server's sessions endpoint without a project filter, so
-sessions from all projects are offered for completion."
-  (interactive)
-  (require 'opencode)
-  (opencode-autoconnect
-   (lambda ()
-     (opencode-api--fetch-all-pages
-      "/api/session?archived=false&parentID=null&limit=200&order=desc"
-      (lambda (sessions)
-        (if (not sessions)
-            (message "No sessions")
-          (opencode-open-session
-           (opencode--annotated-completion
-            "Session (all projects): "
-            (cl-loop for session in sessions
-                     for updated = (opencode--time-ago session 'updated)
-                     collect (list (opencode--session-title session)
-                                   session
-                                   (concat
-                                    (abbreviate-file-name
-                                     (opencode--session-project-root session))
-                                    " · "
-                                    (opencode--format-time-ago updated))
-                                   updated))
-            :state (when (require 'consult nil t)
-                     (opencode--session-preview-state))
-            :preview-key "C-SPC"))))
-      (lambda (error-msg)
-        (message "%s" error-msg))))))
-
-(defvar-local my/opencode-session-control-all-projects nil
-  "Non-nil in the session control buffer showing all projects.")
-
-(defun my/opencode--session-project-label (session)
-  "Return a project directory label for SESSION."
-  (condition-case nil
-      (abbreviate-file-name
-       (directory-file-name (opencode--session-project-root session)))
-    (error "?")))
-
-(defun my/opencode-session-control-all-projects-redisplay ()
-  "Fetch and display all OpenCode sessions across projects."
-  (when my/opencode-session-control-all-projects
-    (opencode-api--fetch-all-pages
-     (format "/api/session?limit=200%s%s&order=desc"
-             (if opencode-session-control-show-archived "" "&archived=false")
-             (if opencode-session-control-verbose "" "&parentID=null"))
-     (lambda (sessions)
-       (opencode-api-sessions-active
-        active
-        (opencode--session-control-display
-         (mapcar (lambda (session)
-                   (if (assq (intern (alist-get 'id session)) active)
-                       (cons '(active . t) session)
-                     session))
-                 sessions))))
-     (lambda (error-msg)
-       (message "OpenCode sessions: %s" error-msg)))))
-
-(defun my/opencode-sessions-redisplay-all-projects (orig)
-  "Use all-projects redisplay when in the all-projects session buffer."
-  (if (bound-and-true-p my/opencode-session-control-all-projects)
-      (my/opencode-session-control-all-projects-redisplay)
-    (funcall orig)))
-
-(defun my/opencode-session-control-all-projects ()
-  "Show all OpenCode sessions across all projects in a table."
-  (interactive)
-  (require 'opencode)
-  (opencode-autoconnect
-   #'my/opencode--session-control-all-projects-open))
-
 (define-key my-opencode-keymap (kbd "a")
-            #'my/opencode-session-control-all-projects)
+            #'opencode-select-session-all-projects)
 (define-key my-opencode-keymap (kbd "A")
-            #'my/opencode-session-control-all-projects)
-(define-key my-opencode-keymap (kbd "a")
-            #'my/opencode-select-session-all-projects)
+            #'opencode-session-control-all-projects)
 
 (use-package opencode
-  :ensure t
+  :ensure nil
+  :demand t
+  :load-path "~/source/repos/opencode.el"
   :bind
   (:map my-opencode-keymap
         ("f" . opencode-add-file-dwim)
@@ -1391,48 +1306,7 @@ sessions from all projects are offered for completion."
   ;; navigation keys (`C-c C-p'/`C-c C-n') are available in sessions.
   (define-key opencode-session-mode-map (kbd "C-c C-q") #'opencode-respond)
   (define-key opencode-session-mode-map (kbd "C-c C-p") #'comint-previous-prompt)
-  (define-key opencode-session-mode-map (kbd "C-c C-n") #'comint-next-prompt)
-  ;; Hideshow commands invoked from the prompt at the end of a session buffer
-  ;; call `opencode--fold-beginning' at `point-max', which errors out.
-  (unless (advice-member-p #'my/opencode--fold-beginning
-                           'opencode--fold-beginning)
-    (advice-add 'opencode--fold-beginning :override
-                #'my/opencode--fold-beginning))
-  ;; Keep the definition quoted so `push' is not expanded before
-  ;; `opencode-connection' has registered its struct setf expander.
-  (eval
-   '(defun my/opencode--session-control-all-projects-open ()
-      "Create or show the all-projects session control buffer."
-      (let ((connection (opencode--conn)))
-        (with-current-buffer
-            (get-buffer-create
-             (format "*OpenCode Sessions%s: all projects*"
-                     (opencode--server-tag connection)))
-          (unless (derived-mode-p 'opencode-session-control-mode)
-            (opencode-session-control-mode)
-            (push (current-buffer)
-                  (opencode-connection-session-control-buffers connection)))
-          (setq opencode-buffer-connection connection)
-          (setq-local my/opencode-session-control-all-projects t)
-          (setq-local opencode-session-control-project-id nil)
-          (setq-local opencode-session-control-table-columns
-                      '(:required (title project branch last-update)
-                        :optional (created-at cost tokens cache)))
-          (my/opencode-session-control-all-projects-redisplay)
-          (opencode--switch-to-buffer (current-buffer)))))
-   t)
-  ;; Add a Project column for the all-projects session control table, and
-  ;; redirect its redisplay (toggle archived/verbose, `r', event updates).
-  (unless (assq 'project opencode--session-control-columns)
-    (setq opencode--session-control-columns
-          (cons (list 'project
-                      '(:name "Project" :max-width "35%")
-                      #'my/opencode--session-project-label)
-                opencode--session-control-columns)))
-  (unless (advice-member-p #'my/opencode-sessions-redisplay-all-projects
-                           'opencode-sessions-redisplay)
-    (advice-add 'opencode-sessions-redisplay :around
-                #'my/opencode-sessions-redisplay-all-projects)))
+  (define-key opencode-session-mode-map (kbd "C-c C-n") #'comint-next-prompt))
 
 (with-eval-after-load 'ert
   (define-key ert-results-mode-map (kbd "o") #'opencode-fix-ert))
