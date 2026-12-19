@@ -1270,11 +1270,6 @@ mu4e's own header-line content once the update is done."
 ;; history stepping win over the global M-n/M-p window navigation.
 (add-to-list 'my/window-nav-passthrough-modes 'opencode-session-mode)
 
-(define-key my-opencode-keymap (kbd "a")
-            #'opencode-select-session-all-projects)
-(define-key my-opencode-keymap (kbd "A")
-            #'opencode-session-control-all-projects)
-
 (use-package opencode
   :ensure nil
   :demand t
@@ -1292,6 +1287,8 @@ mu4e's own header-line content once the update is done."
         ("w" . opencode-new-worktree)
         ("s" . opencode-select-session)
         ("S" . opencode-select-open-session)
+        ("a" . opencode-select-session-all-projects)
+        ("A" . opencode-session-control-all-projects)
         ("l" . opencode-visit-last-session)
         ("j" . opencode-visit-last-idle)
         ("I" . opencode-select-idle))
