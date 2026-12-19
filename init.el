@@ -1255,8 +1255,8 @@ mu4e's own header-line content once the update is done."
 ;; `org-goto', and stock `M-g n'/`M-g p' stay next-error/previous-error.
 ;; The opencode equivalents live on `M-g j' (visit-last-idle), `M-g O'
 ;; (opencode), `M-g N' (new-session), and `M-g P' (select-project).
-;; `M-g a' shows all sessions across projects in a session-control table,
-;; and `M-g A' selects one via completion.
+;; `M-g A' shows all sessions across projects in a session-control table,
+;; `M-g a' selects one via completion
 ;; `M-g' is extended via a child keymap of `goto-map' so all existing
 ;; goto-map keys keep working.
 ;;
@@ -1358,6 +1358,8 @@ sessions from all projects are offered for completion."
 (define-key my-opencode-keymap (kbd "a")
             #'my/opencode-session-control-all-projects)
 (define-key my-opencode-keymap (kbd "A")
+            #'my/opencode-session-control-all-projects)
+(define-key my-opencode-keymap (kbd "a")
             #'my/opencode-select-session-all-projects)
 
 (use-package opencode
