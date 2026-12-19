@@ -1197,7 +1197,7 @@ mu4e's own header-line content once the update is done."
    '(agent-shell async csv-mode dape diff-hl dired-sidebar
                  doom-themes dumb-jump ef-themes elpa-mirror
                  forge gruvbox-theme htmlize i3wm-config-mode
-                 kotlin-mode magit org-social ox-hugo package-lint
+                 kotlin-mode magit opencode org-social ox-hugo package-lint
                  protobuf-mode timu-caribbean-theme timu-rouge-theme
                  timu-spacegrey-theme typescript-mode web-mode yaml-mode)))
 
@@ -1240,6 +1240,200 @@ mu4e's own header-line content once the update is done."
               ;; History navigation (same as ollama-buddy M-p/M-n)
               ("M-p"     . comint-previous-input)
               ("M-n"     . comint-next-input)))
+
+;;
+;; -> opencode.el
+;;
+;; Emacs frontend to OpenCode v2, installed from MELPA.  Requires Emacs
+;; 31.1 and the markdown/markdown-inline tree-sitter grammars; install the
+;; grammars with `M-x markdown-ts-mode-install-parsers` (Emacs prompts on
+;; the first chat session).  The package starts a private `opencode serve'
+;; process automatically and keeps sessions as ordinary comint buffers.
+;;
+;; Keys follow the package README's `M-g' prefix, except where those clash
+;; with existing bindings here: `M-g i' stays `imenu', `M-g o' stays
+;; `org-goto', and stock `M-g n'/`M-g p' stay next-error/previous-error.
+;; The opencode equivalents live on `M-g j' (visit-last-idle), `M-g O'
+;; (opencode), `M-g N' (new-session), and `M-g P' (select-project).
+;; `M-g a' shows all sessions across projects in a session-control table,
+;; and `M-g A' selects one via completion.
+;; `M-g' is extended via a child keymap of `goto-map' so all existing
+;; goto-map keys keep working.
+;;
+(defvar my-opencode-keymap (make-sparse-keymap)
+  "Global keymap for opencode.el commands, attached to the `M-g' prefix.")
+(set-keymap-parent my-opencode-keymap goto-map)
+(define-key my-overrides-mode-map (kbd "M-g") my-opencode-keymap)
+
+;; OpenCode sessions are comint buffers: let their built-in M-n/M-p input
+;; history stepping win over the global M-n/M-p window navigation.
+(add-to-list 'my/window-nav-passthrough-modes 'opencode-session-mode)
+
+(defun my/opencode--fold-beginning ()
+  "Move to the start of the foldable block containing point, if any.
+Safe version of `opencode--fold-beginning' that avoids signaling
+`args-out-of-range' when point is at `point-max'."
+  (when-let* ((start (previous-single-property-change
+                      (min (1+ (point)) (point-max)) 'opencode-fold))
+              (start (if (get-text-property start 'opencode-fold)
+                         start
+                       (previous-single-property-change start 'opencode-fold)))
+              ((>= (get-text-property start 'opencode-fold) (point))))
+    (goto-char start)))
+
+(defun my/opencode-select-session-all-projects ()
+  "Select and open an OpenCode session from any project.
+Queries the server's sessions endpoint without a project filter, so
+sessions from all projects are offered for completion."
+  (interactive)
+  (require 'opencode)
+  (opencode-autoconnect
+   (lambda ()
+     (opencode-api--fetch-all-pages
+      "/api/session?archived=false&parentID=null&limit=200&order=desc"
+      (lambda (sessions)
+        (if (not sessions)
+            (message "No sessions")
+          (opencode-open-session
+           (opencode--annotated-completion
+            "Session (all projects): "
+            (cl-loop for session in sessions
+                     for updated = (opencode--time-ago session 'updated)
+                     collect (list (opencode--session-title session)
+                                   session
+                                   (concat
+                                    (abbreviate-file-name
+                                     (opencode--session-project-root session))
+                                    " · "
+                                    (opencode--format-time-ago updated))
+                                   updated))
+            :state (when (require 'consult nil t)
+                     (opencode--session-preview-state))
+            :preview-key "C-SPC"))))
+      (lambda (error-msg)
+        (message "%s" error-msg))))))
+
+(defvar-local my/opencode-session-control-all-projects nil
+  "Non-nil in the session control buffer showing all projects.")
+
+(defun my/opencode--session-project-label (session)
+  "Return a project directory label for SESSION."
+  (condition-case nil
+      (abbreviate-file-name
+       (directory-file-name (opencode--session-project-root session)))
+    (error "?")))
+
+(defun my/opencode-session-control-all-projects-redisplay ()
+  "Fetch and display all OpenCode sessions across projects."
+  (when my/opencode-session-control-all-projects
+    (opencode-api--fetch-all-pages
+     (format "/api/session?limit=200%s%s&order=desc"
+             (if opencode-session-control-show-archived "" "&archived=false")
+             (if opencode-session-control-verbose "" "&parentID=null"))
+     (lambda (sessions)
+       (opencode-api-sessions-active
+        active
+        (opencode--session-control-display
+         (mapcar (lambda (session)
+                   (if (assq (intern (alist-get 'id session)) active)
+                       (cons '(active . t) session)
+                     session))
+                 sessions))))
+     (lambda (error-msg)
+       (message "OpenCode sessions: %s" error-msg)))))
+
+(defun my/opencode-sessions-redisplay-all-projects (orig)
+  "Use all-projects redisplay when in the all-projects session buffer."
+  (if (bound-and-true-p my/opencode-session-control-all-projects)
+      (my/opencode-session-control-all-projects-redisplay)
+    (funcall orig)))
+
+(defun my/opencode-session-control-all-projects ()
+  "Show all OpenCode sessions across all projects in a table."
+  (interactive)
+  (require 'opencode)
+  (opencode-autoconnect
+   #'my/opencode--session-control-all-projects-open))
+
+(define-key my-opencode-keymap (kbd "a")
+            #'my/opencode-session-control-all-projects)
+(define-key my-opencode-keymap (kbd "A")
+            #'my/opencode-select-session-all-projects)
+
+(use-package opencode
+  :ensure t
+  :bind
+  (:map my-opencode-keymap
+        ("f" . opencode-add-file-dwim)
+        ("F" . opencode-consult-sessions)
+        ("r" . opencode-add-region)
+        ("d" . opencode-add-defun)
+        ("b" . opencode-add-buffer-dwim)
+        ("N" . opencode-new-session)
+        ("O" . opencode)
+        ("P" . opencode-select-project)
+        ("w" . opencode-new-worktree)
+        ("s" . opencode-select-session)
+        ("S" . opencode-select-open-session)
+        ("l" . opencode-visit-last-session)
+        ("j" . opencode-visit-last-idle)
+        ("I" . opencode-select-idle))
+  :config
+  ;; Quieter transcript than the package default: fold edit/patch diffs and
+  ;; question answers, keeping failed shell output and errors expanded.
+  ;; `C-c @' opens the folding transient; there `t' (`hs-toggle-hiding')
+  ;; opens a folded block.
+  (setq opencode-shown-outputs '(shell-non-zero error)
+        opencode-show-input-markup nil)
+  ;; Move `opencode-respond' off `C-c C-p' so the standard comint prompt
+  ;; navigation keys (`C-c C-p'/`C-c C-n') are available in sessions.
+  (define-key opencode-session-mode-map (kbd "C-c C-q") #'opencode-respond)
+  (define-key opencode-session-mode-map (kbd "C-c C-p") #'comint-previous-prompt)
+  (define-key opencode-session-mode-map (kbd "C-c C-n") #'comint-next-prompt)
+  ;; Hideshow commands invoked from the prompt at the end of a session buffer
+  ;; call `opencode--fold-beginning' at `point-max', which errors out.
+  (unless (advice-member-p #'my/opencode--fold-beginning
+                           'opencode--fold-beginning)
+    (advice-add 'opencode--fold-beginning :override
+                #'my/opencode--fold-beginning))
+  ;; Keep the definition quoted so `push' is not expanded before
+  ;; `opencode-connection' has registered its struct setf expander.
+  (eval
+   '(defun my/opencode--session-control-all-projects-open ()
+      "Create or show the all-projects session control buffer."
+      (let ((connection (opencode--conn)))
+        (with-current-buffer
+            (get-buffer-create
+             (format "*OpenCode Sessions%s: all projects*"
+                     (opencode--server-tag connection)))
+          (unless (derived-mode-p 'opencode-session-control-mode)
+            (opencode-session-control-mode)
+            (push (current-buffer)
+                  (opencode-connection-session-control-buffers connection)))
+          (setq opencode-buffer-connection connection)
+          (setq-local my/opencode-session-control-all-projects t)
+          (setq-local opencode-session-control-project-id nil)
+          (setq-local opencode-session-control-table-columns
+                      '(:required (title project branch last-update)
+                        :optional (created-at cost tokens cache)))
+          (my/opencode-session-control-all-projects-redisplay)
+          (opencode--switch-to-buffer (current-buffer)))))
+   t)
+  ;; Add a Project column for the all-projects session control table, and
+  ;; redirect its redisplay (toggle archived/verbose, `r', event updates).
+  (unless (assq 'project opencode--session-control-columns)
+    (setq opencode--session-control-columns
+          (cons (list 'project
+                      '(:name "Project" :max-width "35%")
+                      #'my/opencode--session-project-label)
+                opencode--session-control-columns)))
+  (unless (advice-member-p #'my/opencode-sessions-redisplay-all-projects
+                           'opencode-sessions-redisplay)
+    (advice-add 'opencode-sessions-redisplay :around
+                #'my/opencode-sessions-redisplay-all-projects)))
+
+(with-eval-after-load 'ert
+  (define-key ert-results-mode-map (kbd "o") #'opencode-fix-ert))
 
 ;;
 ;; -> qvm
@@ -2689,20 +2883,36 @@ available everywhere for an outline-based index."
 
 (require 'transient)
 
+(defun my/hs-hide-level-prompt ()
+  "Prompt for a level count and hide hideshow blocks below it."
+  (interactive)
+  (hs-hide-level (read-number "Hide levels below: " 1)))
+
+(defun my/outline-indent-transient-outline-p ()
+  "Return non-nil when outline-indent commands apply in this buffer."
+  (bound-and-true-p outline-indent-minor-mode))
+
+(defun my/outline-indent-transient-hideshow-p ()
+  "Return non-nil when hideshow commands apply in this buffer."
+  (bound-and-true-p hs-minor-mode))
+
 (transient-define-prefix outline-indent-transient ()
-  "Outline / outline-indent folding, navigation, and structure commands."
+  "Outline / outline-indent and hideshow folding and navigation commands."
   :transient-non-suffix #'transient--do-stay
   [["Fold at point"
+    :if my/outline-indent-transient-outline-p
     ("TAB" "Toggle level"         outline-indent-toggle-level-at-point)
     ("o"   "Toggle recursive"     my/outline-toggle-recursive)
     ("h"   "Close fold"           outline-indent-close-fold)
     ("s"   "Show subtree"         outline-show-subtree)]
    ["Whole buffer"
+    :if my/outline-indent-transient-outline-p
     ("a"   "Open all folds"       outline-indent-open-folds)
     ("m"   "Close all folds"      outline-indent-close-folds)
     ("l"   "Hide to N levels"     my/outline-hide-sublevels-prompt)
     ("k"   "Isolate (hide other)" outline-hide-other)]
    ["Navigate"
+    :if my/outline-indent-transient-outline-p
     ("n"   "Next heading"         outline-next-visible-heading)
     ("p"   "Prev heading"         outline-previous-visible-heading)
     ("f"   "Fwd same level"       outline-indent-forward-same-level)
@@ -2710,19 +2920,38 @@ available everywhere for an outline-based index."
     ("u"   "Up heading"           outline-up-heading)
     ("i"   "Jump to section"      my/outline-imenu)]
    ["Structure / Isolate"
+    :if my/outline-indent-transient-outline-p
     (">"   "Shift right"          outline-indent-shift-right)
     ("<"   "Shift left"           outline-indent-shift-left)
     ("v"   "Select block"         outline-indent-select)
     ("N"   "Narrow to block"      outline-indent-narrow)
     ("w"   "Widen"                widen)]
-   ])
+   ["Hideshow"
+    :if my/outline-indent-transient-hideshow-p
+    ("t"   "Toggle block"         hs-toggle-hiding)
+    ("c"   "Cycle block"          hs-cycle)
+    ("H"   "Hide block"           hs-hide-block)
+    ("S"   "Show block"           hs-show-block)
+    ("T"   "Toggle all blocks"    hs-toggle-all)
+    ("A"   "Show all blocks"      hs-show-all)
+    ("M"   "Hide all blocks"      hs-hide-all)
+    ("L"   "Hide levels below..." my/hs-hide-level-prompt)
+    ("I"   "Hide initial comment" hs-hide-initial-comment-block)]])
+
+(define-key my-overrides-mode-map (kbd "C-c @") #'outline-indent-transient)
 
 (with-eval-after-load 'outline-indent
   (define-key outline-indent-minor-mode-map (kbd "C-c o") #'outline-indent-transient)
+  (define-key outline-indent-minor-mode-map (kbd "C-c @") #'outline-indent-transient)
   ;; Global fold/unfold across every outline-indent buffer (web-mode muscle memory).
   ;; TAB keeps its standard indentation command in those buffers; folding is
   ;; available here and on `C-c o'.
   (define-key outline-indent-minor-mode-map (kbd "C-c C-f") #'outline-cycle))
+
+;; Use the unified folding transient in hideshow buffers (e.g. opencode
+;; sessions), in place of hideshow's `C-c @' prefix map.
+(with-eval-after-load 'hideshow
+  (define-key hs-minor-mode-map (kbd "C-c @") #'outline-indent-transient))
 
 (defun my/elisp-outline-level ()
   "Outline level of the heading at point.
