@@ -1298,6 +1298,7 @@ mu4e's own header-line content once the update is done."
   ;; `C-c @' opens the folding transient; there `t' (`hs-toggle-hiding')
   ;; opens a folded block.
   (setq opencode-shown-outputs '(shell-non-zero error)
+        opencode-hidden-outputs '(reasoning)
         opencode-show-input-markup nil)
   ;; Move `opencode-respond' off `C-c C-p' so the standard comint prompt
   ;; navigation keys (`C-c C-p'/`C-c C-n') are available in sessions.
