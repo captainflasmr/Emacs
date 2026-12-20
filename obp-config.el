@@ -62,8 +62,8 @@
              "~/DCIM/content/dad-dictionary.org"
              "~/DCIM/content/emacs.org"))
          (org-bootstrap-publish-noindex t)
-         (org-bootstrap-publish-static-exclude-regex . "evie")
-         (org-bootstrap-publish-output-dir   . "~/publish/obp-output")
+         (org-bootstrap-publish-static-exclude-regex . "\\bevie")
+         (org-bootstrap-publish-output-dir   . "~/publish/obp-output-dyerdwelling")
          (org-bootstrap-publish-serve-port   . 8081)
          (org-bootstrap-publish-layout       . topbar)
          (org-bootstrap-publish-site-title   . "the DyerDwelling!")
@@ -115,7 +115,7 @@
              ("about"      . "/blog/posts--about-me/"))))
         (art
          (org-bootstrap-publish-source-files . ("~/DCIM/content/art.org"))
-         (org-bootstrap-publish-output-dir   . "~/publish/obp-output")
+         (org-bootstrap-publish-output-dir   . "~/publish/obp-output-art")
          (org-bootstrap-publish-serve-port   . 8081)
          (org-bootstrap-publish-layout       . topbar)
          (org-bootstrap-publish-site-title   . "DyerDwelling/art")
@@ -151,7 +151,7 @@
         (katieboo85
          (org-bootstrap-publish-noindex t)
          (org-bootstrap-publish-source-files . ("~/DCIM/content/kate.org"))
-         (org-bootstrap-publish-output-dir   . "~/publish/obp-output")
+         (org-bootstrap-publish-output-dir   . "~/publish/obp-output-katieboo85")
          (org-bootstrap-publish-serve-port   . 8081)
          (org-bootstrap-publish-layout       . topbar)
          (org-bootstrap-publish-site-title   . "KatieBoo85")
@@ -175,7 +175,7 @@
          (org-bootstrap-publish-menu-links   . (("recipes" . "/kate/"))))
         (emacs
          (org-bootstrap-publish-source-files . ("~/DCIM/content/emacs.org"))
-         (org-bootstrap-publish-output-dir   . "~/publish/obp-output")
+         (org-bootstrap-publish-output-dir   . "~/publish/obp-output-emacs")
          (org-bootstrap-publish-serve-port   . 8081)
          (org-bootstrap-publish-layout       . topbar)
          (org-bootstrap-publish-site-title   . "Emacs Dwelling")
