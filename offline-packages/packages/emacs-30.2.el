@@ -21,6 +21,7 @@ gruvbox-theme
 highlight-indent-guides
 htmlize
 i3wm-config-mode
+jinx
 magit
 markdown-mode
 modus-themes

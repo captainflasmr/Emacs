@@ -20,6 +20,8 @@ gruvbox-theme
 highlight-indent-guides
 htmlize
 i3wm-config-mode
+;; jinx needs Emacs 29.1+; on this target the spelling menu falls
+;; back to flyspell + hunspell automatically (see Emacs-DIYer).
 kotlin-mode
 powershell
 magit

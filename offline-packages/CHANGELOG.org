@@ -10,6 +10,18 @@ This document contains the release notes for offline-packages
 
 * Versions
 
+** <2026-12-21>
+
+Account for jinx in the offline toolkit
+
+- =packages/emacs-30.1.el=, =emacs-30.2.el=, =emacs-31.1.el=: add =jinx= (MELPA; requires Emacs 29.1+ and =compat=, which is core on Emacs 31.1 and pulled in automatically on 30.x mirrors).
+- =packages/emacs-27.2.el=, =emacs-28.1.el=, =emacs-28.2.el=: add a comment noting that =jinx= needs Emacs 29.1+ and that these targets fall back to =flyspell= + =hunspell= automatically via =Emacs-DIYer=.
+- =fetch-spelling-tools.sh=: new script that builds =jinx-mod.so= on the online machine through jinx's own compile step (=package-initialize= → =require jinx= → =jinx--load-module=, which also proves the module loads), copies it into =local-packages/=, and writes provenance to =local-packages/jinx-module.txt=.  Supports =--force= and =--help=; requires =jinx= installed for the build Emacs, a C compiler, pkg-config and the =enchant-2= headers.
+- =README.org=: document the jinx setup in a new "Spell checking (jinx + flyspell fallback)" section, list =fetch-spelling-tools.sh= in the layout and "See also", and note the =local-packages/jinx-mod.so= artifact.
+- The prebuilt module works without a compiler on the target because the rendered =init.el= puts =~/.emacs.d/local-packages/= on =load-path= and jinx resolves =jinx-mod.so= via =(locate-library "jinx-mod.so")=; =build-toolkit.sh= already copies =*.so= from =local-packages/=.
+- Target runtime requirements are =libenchant-2.so.2= (architecture-matched to the build machine) plus =hunspell= =en_GB= dictionaries; targets without them — or Windows, with no Enchant DLL — automatically use the legacy =flyspell= + =hunspell= fallback from =Emacs-DIYer= (=spelling-menu= on =C-c s= shows the active engine).
+- Rebuild each target's mirror (=create-install.sh <VER> --clean-cache=) before building the toolkit so =jinx= is present in the offline ELPA archive.
+
 ** <2026-12-09>
 
 Add --clean-cache to create-install.sh

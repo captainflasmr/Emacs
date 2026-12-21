@@ -21,13 +21,15 @@ offline-packages/
 ├── fetch-source.sh              ← download GNU Emacs source into sources/
 ├── fetch-python-tools.sh        ← download Node/Ruff/Pyright + build Python grammar
 ├── fetch-ada-tools.sh           ← download Ada Language Server
+├── fetch-spelling-tools.sh      ← builds the jinx Enchant module into local-packages/
 ├── init.el.in                   ← template rendered per Emacs version
 ├── packages/
 │   ├── emacs-27.2.el            ← one package symbol per line + SOURCE_VERSION header
 │   └── emacs-30.2.el
 ├── local-packages/              ← drop zone for self-written / locally-patched packages
 │   ├── foo.el                   ← single-file package, OR
-│   └── bar/bar.el               ← multi-file package in its own subdir
+│   ├── bar/bar.el               ← multi-file package in its own subdir
+│   └── jinx-mod.so              ← prebuilt jinx Enchant module (fetch-spelling-tools.sh)
 ├── starters/                    ← optional example init snippets
 │   ├── emacs-27.2.el            ← installed as init-starter.el on the target
 │   ├── emacs-28.1.el            ← covers 28.x series (28.1 / 28.2 identical)
@@ -204,6 +206,23 @@ ALS is a single dynamically linked binary and needs =libgmp=, =libm=,
 =libgcc_s= and =libc= on the target.  The debug symbol file shipped in the ALS
 release is skipped.  The old =ada-light-mode= snippet is not used; its only
 remnant is the commented =auto-mode-alist= example in the live init.
+
+* Spell checking (jinx + flyspell fallback)
+
+Spell checking uses [[https://github.com/minad/jinx][jinx]], a fast just-in-time spell checker backed by the Enchant library.  Jinx is installed from MELPA in =packages/emacs-30.1.el=, =emacs-30.2.el= and =emacs-31.1.el= (it requires Emacs 29.1+ and =compat=).  The =packages/emacs-27.2.el=, =emacs-28.1.el= and =emacs-28.2.el= lists carry a comment instead: those targets — and Windows, where no Enchant DLL exists — get the automatic =flyspell= + =hunspell= fallback from the bundled =Emacs-DIYer= (=spelling-menu= on =C-c s= shows the active engine).  The spelling configuration itself lives in =Emacs-DIYer= (bundled from GitHub main).
+
+Jinx normally compiles its native module (=jinx-mod.c=) on first use, which needs a C compiler, pkg-config and the Enchant headers on the target.  To avoid that on air-gapped machines, build the module here on the online build machine:
+
+#+begin_src sh
+./fetch-spelling-tools.sh            # build local-packages/jinx-mod.so
+./fetch-spelling-tools.sh --force    # rebuild
+#+end_src
+
+Requirements for the build machine: =jinx= installed for the build Emacs, a C compiler, pkg-config and the =enchant-2= headers.  The script runs jinx's own compile step in batch Emacs (which also proves the module loads), copies the resulting =jinx-mod.so= into =local-packages/= and writes provenance to =local-packages/jinx-module.txt= (build time, host, Emacs/Enchant versions, architecture, size).  Because the rendered =init.el= puts =~/.emacs.d/local-packages/= on =load-path= before =package-initialize= and jinx resolves its module via =(locate-library "jinx-mod.so")=, the offline target needs no compiler or headers and uses the prebuilt module as-is.  The module is architecture-matched to the build machine (see =local-packages/jinx-module.txt=).
+
+Target runtime requirements (not bundled): =libenchant-2.so.2= (the Enchant SONAME is stable across 2.x) and the =hunspell= =en_GB= dictionaries.  Targets without those — or running Windows — fall back to the legacy flyspell + hunspell spelling workflow automatically.
+
+Remember to rebuild each target's mirror with =create-install.sh <VER> --clean-cache= after a package-list change so the new package is present in the offline ELPA archive.
 
 * Starter init snippets
 
@@ -584,6 +603,7 @@ Mirrors are version-locked. Don't build a mirror on Emacs 30 and deploy it to Em
 - =build-mirror.sh= — per-version ELPA mirror builder
 - =build-toolkit.sh= — deployable toolkit assembler
 - =fetch-ada-tools.sh= — downloads ALS into =tools/ada_language_server/
+- =fetch-spelling-tools.sh= — builds the jinx Enchant module into local-packages/
 - =init.el.in= — init template (=@@PACKAGES@@=, =@@EMACS_VERSION@@=)
 - =packages/emacs-<VER>.el= — per-version package list
 - =Emacs-vanilla/scripts/build-emacs-versions.sh= — builds GNU Emacs from source
