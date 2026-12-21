@@ -1298,8 +1298,10 @@ mu4e's own header-line content once the update is done."
   ;; `C-c @' opens the folding transient; there `t' (`hs-toggle-hiding')
   ;; opens a folded block.
   (setq opencode-shown-outputs '(shell-non-zero error)
-        opencode-hidden-outputs '(reasoning)
+        opencode-hidden-outputs '(reasoning tool-calls tool-output)
         opencode-show-input-markup nil)
+  ;; Always show the session header line, even without a window split.
+  (setq opencode-header-line-always t)
   ;; Move `opencode-respond' off `C-c C-p' so the standard comint prompt
   ;; navigation keys (`C-c C-p'/`C-c C-n') are available in sessions.
   (define-key opencode-session-mode-map (kbd "C-c C-q") #'opencode-respond)
@@ -2944,8 +2946,9 @@ comment headers fold their section, definitions fold to the next one."
 ;; swap.  `gruvbox-dark-hard' comes from `gruvbox-theme' and
 ;; `ef-trio-dark' from `ef-themes'.
 ;;
-;; (load-theme 'gruvbox-dark-hard t)
-(load-theme 'doom-old-hope t)
+(load-theme 'gruvbox-dark-hard t)
+;; (load-theme 'doom-gruvbox-light t)
+;; (load-theme 'doom-old-hope t)
 ;; (load-theme 'doom-lantern t)
 ;; (load-theme 'doom-miramare t)
 ;; (load-theme 'doom-nord t)
